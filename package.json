@@ -1,0 +1,43 @@
+{
+  "name": "prime-tube-admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PRIME TUBE admin console (React + Vite) with Netlify Functions backend",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test",
+    "lint": "node scripts/check-source.mjs && node scripts/check-imports.mjs",
+    "eval:ai": "node scripts/ai-live-evaluation.mjs",
+    "test:emulator": "node --test tests/firebase-emulator.smoke.test.mjs",
+    "verify": "npm test && npm run lint && npm run build",
+    "verify:phase5": "npm test && npm run lint && npm run build && node scripts/phase5-static-gate.mjs",
+    "build:e2e": "node e2e/build-e2e.mjs",
+    "test:e2e": "node e2e/ui-smoke.mjs",
+    "check:imports": "node scripts/check-imports.mjs",
+    "audit:contrast": "node e2e/contrast-audit.mjs",
+    "test:e2e:unconfigured": "node e2e/unconfigured-smoke.mjs",
+    "audit:mobile": "node e2e/mobile-audit.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.15.0",
+    "firebase": "^11.1.0",
+    "firebase-admin": "^13.0.2",
+    "mammoth": "^1.9.0",
+    "pdf-parse": "^2.4.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "playwright": "^1.49.1",
+    "vite": "^6.0.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

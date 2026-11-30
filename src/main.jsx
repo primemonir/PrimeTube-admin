@@ -1,0 +1,182 @@
+import React, { lazy, Suspense, useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import { watchTables } from "./lib/responsive-tables.js";
+import {
+  Activity, AlertTriangle, Bell, Blocks,
+  ChevronDown, ChevronRight, CircleHelp, Command, Cpu,
+  BookOpen, ExternalLink, FileClock, Gauge, Globe2,
+  LayoutDashboard, LifeBuoy, LockKeyhole, LogOut, Menu,
+  PackageCheck, Palette, Play, Plus,
+  Radio, RefreshCw, Search, Settings2, Shield, ShieldCheck,
+  Smartphone, Sparkles, Users, X, ShieldAlert, History, Sun, Moon, Bot, Workflow, BrainCircuit
+} from "lucide-react";
+import "./styles.css";
+import { ADMIN_PAGE_NAMES, ADMIN_QUICK_ACTIONS, getAdminPageKind } from "./lib/admin-navigation.js";
+import ToastViewport from "./components/ToastViewport.jsx";
+import RouteProgressBar from "./components/RouteProgressBar.jsx";
+import ShimmerSkeleton from "./components/ShimmerSkeleton.jsx";
+import NetworkResilienceBar, { ApiPingBadge, useNetworkAndPing } from "./components/NetworkResilienceBar.jsx";
+import SecurityAutoLock from "./components/SecurityAutoLock.jsx";
+import { SecurityCenterModule, ReleaseManagerModule, NotificationModule, RemoteCommandsModule, AiGovernanceModule, WorkspaceModule } from "./views/OperationalViews.jsx";
+import DashboardWorkspace from "./views/DashboardWorkspace.jsx";
+import ApprovalInbox from "./views/ApprovalInbox.jsx";
+import { PersonalAssistantView, AutomationCenterView, BotManagementView, KnowledgeBaseView } from "./views/AssistantAutomationView.jsx";
+import { LiveOperationsView, UpstreamTrackerView, BuildHistoryView } from "./views/OperationsWorkspaceViews.jsx";
+
+const UsersView = lazy(() => import("./views/UsersView.jsx"));
+const AnalyticsView = lazy(() => import("./views/AnalyticsView.jsx"));
+const SupportView = lazy(() => import("./views/SupportView.jsx"));
+const DataWorkspaceView = lazy(() => import("./views/DataWorkspaceView.jsx"));
+const ControlView = lazy(() => import("./views/ControlView.jsx"));
+
+const navGroups = [
+  { title: "OVERVIEW", items: [
+    ["Dashboard", LayoutDashboard], ["Live Operations", Activity], ["Diagnostic Center", Cpu], ["Analytics", Gauge], ["Remote Commands", Radio], ["Approval Inbox", ShieldCheck], ["AI Governance", Sparkles], ["Personal Assistant", BrainCircuit], ["Knowledge Base", BookOpen]
+  ]},
+  { title: "APP CONTROL", items: [
+    ["App Settings", Settings2], ["Navigation Studio", Smartphone], ["Branding Studio", Palette], ["Feature Flags", Blocks],
+    ["Announcements", Bell], ["Maintenance Mode", AlertTriangle], ["Configuration History", History]
+  ]},
+  { title: "PEOPLE & ACCESS", items: [
+    ["Users", Users], ["Administrators", ShieldCheck], ["Devices", Smartphone], ["Crash Reports", AlertTriangle], ["Privacy Requests", ShieldAlert], ["Retention Preview", History]
+  ]},
+  { title: "RELEASES", items: [
+    ["Release Manager", PackageCheck], ["Build History", FileClock], ["Upstream Tracker", Globe2]
+  ]},
+  { title: "AUTOMATION", items: [["Automation Center", Workflow], ["Bot Management", Bot]] },
+  { title: "TRUST & SUPPORT", items: [
+    ["Security Center", LockKeyhole], ["Audit Logs", Shield], ["Support Inbox", LifeBuoy], ["Help & Runbooks", CircleHelp]
+  ]}
+];
+
+
+const ADMIN_ACCENTS = { gold: ['#d7b56d', '#f0d79d'], blue: ['#67b8f0', '#b8e0ff'], violet: ['#a78bfa', '#d8ccff'], emerald: ['#52cda0', '#b4f0da'] };
+
+function AdminApp({ authenticatedUser, admin, onSignOut }) {
+  const [active, setActive] = useState("Dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [notice, setNotice] = useState("");
+  const [noticeKind, setNoticeKind] = useState("success");
+  const [uiTheme, setUiTheme] = useState(() => { try { const saved = localStorage.getItem("primeTubeAdminTheme"); if (saved === "light" || saved === "dark") return saved; const draft = JSON.parse(localStorage.getItem("primeTubeAdminConfigDraft") || "{}"); return draft.theme === "light" ? "light" : "dark"; } catch { return "dark"; } });
+  const [showProfile, setShowProfile] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
+  const [moduleRefreshKey, setModuleRefreshKey] = useState(0);
+  const [manualLockTrigger, setManualLockTrigger] = useState(false);
+
+  const handleAutoSync = React.useCallback(() => {
+    setModuleRefreshKey(v => v + 1);
+  }, []);
+
+  const { isOnline, pingMs, pingStatus, reconnectedAt, measurePing } = useNetworkAndPing(authenticatedUser, handleAutoSync);
+
+  const [config, setConfig] = useState(() => {
+    try { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true,
+      nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] },
+      branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#D7B56D", secondary: "#111111" },
+      flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true } , history: [] , ...(JSON.parse(localStorage.getItem("primeTubeAdminConfigDraft") || "{}")) }; }
+    catch { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true, nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] }, branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#D7B56D", secondary: "#111111" }, flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true }, history: [] }; }
+  });
+  const [navMode, setNavMode] = useState("user");
+  React.useEffect(() => watchTables(), []);
+  React.useEffect(() => { if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
+  React.useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setCommandOpen(true); setCommandQuery(""); }
+      if (event.key === "Escape") { setCommandOpen(false); setSidebarOpen(false); setShowProfile(false); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  React.useEffect(() => { try { localStorage.setItem("primeTubeAdminTheme", uiTheme); } catch {} }, [uiTheme]);
+  const pageTitle = active === "Dashboard" ? "Command center" : active === "App Settings" ? "Admin Console Preferences" : active;
+  const accent = ADMIN_ACCENTS[config.accent] || ADMIN_ACCENTS.gold;
+  const shellStyle = { "--gold": accent[0], "--gold2": accent[1], "--surface-radius": config.radius === "small" ? "7px" : config.radius === "large" ? "16px" : "11px" };
+  const shellDensity = config.density === "compact" ? "density-compact" : config.density === "spacious" ? "density-spacious" : "density-comfortable";
+  const filtered = useMemo(() => navGroups.map(g => ({
+    ...g, items: g.items.filter(([label]) => label.toLowerCase().includes(search.toLowerCase()))
+  })).filter(g => g.items.length), [search]);
+
+  const go = (name) => { if (!ADMIN_PAGE_NAMES.includes(name)) { setActive("Help & Runbooks"); setNotice(`Unknown page: ${name}. Opened Help & Runbooks instead.`); } else { setActive(name); setNotice(""); } setSidebarOpen(false); setCommandOpen(false); setCommandQuery(""); };
+  const action = (message) => { setNoticeKind(/failed|error|unable|blocked|offline/i.test(message) ? "error" : "success"); setNotice(message); };
+  React.useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(""), 5200); return () => window.clearTimeout(timer); }, [notice]);
+  const refreshCurrent = () => {
+    measurePing();
+    const kind = getAdminPageKind(active);
+    if (["dashboard", "status", "data", "release", "notifications", "configuration", "automation"].includes(kind)) setModuleRefreshKey(value => value + 1);
+    else action("This page contains a local draft or runbook and has no server data to refresh.");
+  };
+
+  return <div className={`app-shell ${uiTheme === "light" ? "theme-light" : ""} ${shellDensity} ${config.motion === false ? "motion-disabled" : ""}`} style={shellStyle}>
+    <RouteProgressBar activePage={active} refreshKey={moduleRefreshKey} />
+    <SecurityAutoLock user={authenticatedUser} admin={admin} onSignOut={onSignOut} lockedExternal={manualLockTrigger} onLockChange={v => { if (!v) setManualLockTrigger(false); }} />
+
+    <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+      <div className="brand">
+        <div className="brand-mark"><span>P</span><Play size={13} fill="currentColor" /></div>
+        <div className="brand-copy"><strong>PRIME <em>TUBE</em></strong><small>CONTROL CENTER</small></div>
+        <button className="icon-btn sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu"><X size={18}/></button>
+      </div>
+      <div className="workspace"><div className="workspace-avatar">P</div><div><b>Prime Tube</b><small>Production workspace</small></div><ChevronDown size={15}/></div>
+      <div className="nav-search"><Search size={15}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Find a page..." aria-label="Filter navigation" /><button type="button" className="shortcut-hint" onClick={()=>{setCommandOpen(true);setCommandQuery("");}} aria-label="Open command menu">⌘ K</button></div>
+      <nav className="navigation">
+        {filtered.map(group => <section className="nav-group" key={group.title}>
+          <p>{group.title}</p>
+          {group.items.map(([label, Icon]) => <button key={label} className={`nav-item ${active===label?"active":""}`} onClick={()=>go(label)}>
+            <Icon size={17}/><span>{label}</span>{label==="Security Center" && <i className="nav-dot"/>}
+          </button>)}
+        </section>)}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><span>Explore setup guidance and security notes.</span><button onClick={()=>go("Help & Runbooks")}>Open help <ExternalLink size={12}/></button></div>
+        <div className="sidebar-user"><div className="avatar">PM</div><div className="user-meta"><b>{admin?.displayName || authenticatedUser?.email || "Administrator"}</b><small>{admin?.role || "Verified admin"}</small></div><button className="icon-btn" onClick={onSignOut} aria-label="Sign out"><LogOut size={17}/></button></div>
+      </div>
+    </aside>
+
+    {sidebarOpen && <button className="scrim" onClick={()=>setSidebarOpen(false)} aria-label="Close navigation"/>}
+    <main className="main-area">
+      <header className="topbar">
+        <div className="top-left"><button className="icon-btn mobile-menu" onClick={()=>setSidebarOpen(true)} aria-label="Open menu"><Menu size={20}/></button><div className="breadcrumb"><span className="crumb-root">Workspace <ChevronRight size={13}/> </span><b>{active}</b></div></div>
+        <div className="top-actions">
+          <ApiPingBadge isOnline={isOnline} pingMs={pingMs} pingStatus={pingStatus} onRefreshPing={measurePing} />
+          <button className="icon-btn" onClick={()=>setManualLockTrigger(true)} aria-label="Lock session now" title="Lock console session (Auto-locks after 10m idle)"><LockKeyhole size={17}/></button>
+          <button className="icon-btn theme-toggle" onClick={()=>setUiTheme(value=>value === "dark" ? "light" : "dark")} aria-label={`Switch to ${uiTheme === "dark" ? "light" : "dark"} theme`} title={`Switch to ${uiTheme === "dark" ? "light" : "dark"} theme`}>{uiTheme === "dark" ? <Sun size={18}/> : <Moon size={18}/>}</button><button className="icon-btn top-search" onClick={()=>document.querySelector(".nav-search input")?.focus()} aria-label="Search"><Search size={18}/></button>
+          <button className="icon-btn notification-btn" onClick={()=>go("Announcements")} aria-label="Open notification campaigns"><Bell size={18}/></button>
+          <div className="profile-wrap"><button className="profile-button" onClick={()=>setShowProfile(!showProfile)}><div className="avatar">{(authenticatedUser?.displayName || authenticatedUser?.email || "A").slice(0,1).toUpperCase()}</div><ChevronDown size={14}/></button>
+          {showProfile && <div className="profile-menu"><b>{authenticatedUser?.email}</b><small>{admin?.role}</small><button onClick={onSignOut}><LogOut size={14}/> Sign out</button></div>}</div>
+        </div>
+      </header>
+
+      <div className="content">
+        <NetworkResilienceBar isOnline={isOnline} reconnectedAt={reconnectedAt} onManualSync={refreshCurrent} />
+
+        <div className="page-heading">
+          <div><div className="eyebrow"><Sparkles size={13}/> PRIME TUBE / ADMIN</div><h1>{pageTitle}<span className="heading-period">.</span></h1><p>{active==="Dashboard" ? "A clear view of your app, releases, people and platform health." : `Manage ${active.toLowerCase()} from one secure workspace.`}</p></div>
+          <div className="heading-actions"><button className="secondary-btn" onClick={refreshCurrent}><RefreshCw size={15}/> Refresh</button><button className="primary-btn" onClick={()=>{setCommandOpen(true);setCommandQuery("");}}><Plus size={16}/> Quick actions</button></div>
+        </div>
+
+        <ToastViewport notice={notice} kind={noticeKind} onDismiss={()=>setNotice("")} />
+
+        <ErrorBoundary scope="page" resetKey={`${active}-${moduleRefreshKey}`} onHome={()=>go("Dashboard")}>
+        {active==="Dashboard" ? <DashboardWorkspace user={authenticatedUser} refreshKey={moduleRefreshKey} isOnline={isOnline} pingMs={pingMs} pingStatus={pingStatus} onNavigate={go} onRefresh={refreshCurrent} onOpenCommand={()=>{setCommandOpen(true);setCommandQuery("");}} /> : active === "Live Operations" ? <LiveOperationsView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} /> : active === "Upstream Tracker" ? <UpstreamTrackerView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} /> : active === "Build History" ? <BuildHistoryView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} /> : getAdminPageKind(active) === "status" ? <SecurityCenterModule key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} mode={active} onNotice={action} /> : getAdminPageKind(active) === "configuration" ? <Suspense fallback={<ShimmerSkeleton rows={3} label="Loading control workspace…" />}><ControlView key={`${active}-${moduleRefreshKey}`} active={active} config={config} setConfig={setConfig} navMode={navMode} setNavMode={setNavMode} onNotice={action} user={authenticatedUser} isOffline={!isOnline} uiTheme={uiTheme} setUiTheme={setUiTheme} /></Suspense> : getAdminPageKind(active) === "data" ? <Suspense fallback={<ShimmerSkeleton rows={4} label="Loading data workspace…" />}>{active === "Users" ? <UsersView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} adminRole={admin?.role} onNotice={action} isOffline={!isOnline} /> : active === "Analytics" ? <AnalyticsView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : active === "Support Inbox" ? <SupportView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : <DataWorkspaceView key={`${active}-${moduleRefreshKey}`} active={active} user={authenticatedUser} onNotice={action} isOffline={!isOnline} />}</Suspense> : getAdminPageKind(active) === "release" ? <ReleaseManagerModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "notifications" ? <NotificationModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "remote" ? <RemoteCommandsModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "ai" ? <AiGovernanceModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "approvals" ? <ApprovalInbox key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "assistant" ? <PersonalAssistantView user={authenticatedUser} onNavigate={go} /> : getAdminPageKind(active) === "knowledge" ? <KnowledgeBaseView user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "automation" ? (active === "Bot Management" ? <BotManagementView user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : <AutomationCenterView user={authenticatedUser} onNotice={action} isOffline={!isOnline} />) : <WorkspaceModule active={active} onNavigate={go} />}
+        </ErrorBoundary>
+
+        {commandOpen && <div className="command-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setCommandOpen(false);}}><section className="command-dialog" role="dialog" aria-modal="true" aria-labelledby="command-title" onKeyDown={event=>{if(event.key!=="Tab")return;const nodes=Array.from(event.currentTarget.querySelectorAll('button:not([disabled]),input:not([disabled]),[href],[tabindex]:not([tabindex="-1"])'));if(!nodes.length)return;const first=nodes[0],last=nodes[nodes.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}}><div className="command-head"><div><div className="eyebrow"><Command size={13}/> WORKSPACE COMMAND</div><h2 id="command-title">Where would you like to go?</h2></div><button className="icon-btn" onClick={()=>setCommandOpen(false)} aria-label="Close command menu"><X size={18}/></button></div><label className="command-search"><Search size={17}/><input autoFocus value={commandQuery} onChange={e=>setCommandQuery(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ const first=ADMIN_PAGE_NAMES.find(name=>name.toLowerCase().includes(commandQuery.toLowerCase())); if(first){ e.preventDefault(); go(first); } } }} placeholder="Search modules, approvals, users, settings…" aria-label="Search commands"/><kbd>ESC</kbd></label><div className="command-results">{ADMIN_PAGE_NAMES.filter(name=>name.toLowerCase().includes(commandQuery.toLowerCase())).map(name=><button key={name} className="command-result" onClick={()=>go(name)}><span><b>{name}</b><small>{getAdminPageKind(name)==="data"?"Live data module":getAdminPageKind(name)==="configuration"?"Configuration workspace":getAdminPageKind(name)==="status"?"System diagnostics":"Admin workspace"}</small></span><ChevronRight size={15}/></button>)}{!ADMIN_PAGE_NAMES.some(name=>name.toLowerCase().includes(commandQuery.toLowerCase())) && <p className="command-empty">No matching page. Try a different search.</p>}</div><div className="command-foot"><span>Quick actions</span>{ADMIN_QUICK_ACTIONS.filter(item=>!commandQuery || item.label.toLowerCase().includes(commandQuery.toLowerCase()) || item.description.toLowerCase().includes(commandQuery.toLowerCase())).slice(0,4).map(item=><button key={item.page} onClick={()=>go(item.page)}>{item.label}</button>)}</div></section></div>}
+        <nav className="mobile-dock" aria-label="Primary mobile navigation"><button className={active==="Dashboard"?"active":""} onClick={()=>go("Dashboard")}><LayoutDashboard size={18}/><span>Home</span></button><button className={active==="Analytics"?"active":""} onClick={()=>go("Analytics")}><Gauge size={18}/><span>Analytics</span></button><button className={active==="Users"?"active":""} onClick={()=>go("Users")}><Users size={18}/><span>Users</span></button><button className={active==="Support Inbox"?"active":""} onClick={()=>go("Support Inbox")}><LifeBuoy size={18}/><span>Support</span></button><button onClick={()=>setSidebarOpen(true)}><Menu size={18}/><span>More</span></button></nav>
+
+        <footer className="footer"><span>© 2026 PRIME TUBE</span><span><i/> Live data where connected · privileged actions gated</span><span>Built for clarity & control</span></footer>
+      </div>
+    </main>
+  </div>;
+}
+
+import("./auth")
+  .then(({ AuthGate }) => createRoot(document.getElementById("root")).render(<ErrorBoundary scope="app"><AuthGate><AdminApp /></AuthGate></ErrorBoundary>))
+  .catch(error => {
+    // Never leave a blank screen: surface start-up failures (bad build, blocked script, stale cache).
+    window.__primeBootError = String(error?.message || error).slice(0, 300);
+    window.dispatchEvent(new Event("prime:boot-failed"));
+  });

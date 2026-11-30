@@ -1,0 +1,59 @@
+name: Prime Tube Admin Quality Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prime-tube-admin-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # The Android app is a separate repository. When the ANDROID_REPOSITORY variable
+      # (owner/name) is set, it is checked out for cross-repo contract tests and the
+      # run FAILS if it is unavailable. Without it those tests are reported as SKIPPED.
+      ANDROID_REPO_PATH: ${{ vars.ANDROID_REPOSITORY != '' && format('{0}/android-source', github.workspace) || '' }}
+      REQUIRE_ANDROID_SOURCE: ${{ vars.ANDROID_REPOSITORY != '' && 'true' || 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout Android repository for cross-repo contract checks
+        if: ${{ vars.ANDROID_REPOSITORY != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.ANDROID_REPOSITORY }}
+          token: ${{ secrets.ANDROID_REPO_READ_TOKEN }}
+          path: android-source
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run dependency-free unit and syntax checks
+        run: npm test && npm run lint
+      - name: Require committed dependency lockfile
+        run: git ls-files --error-unmatch package-lock.json
+      - name: Install exact locked dependencies
+        run: npm ci --ignore-scripts --no-fund
+      - name: Audit all direct and transitive dependencies
+        run: npm audit --audit-level=high
+      - name: Build production bundle and run static release gate
+        run: npm run build && node scripts/phase5-static-gate.mjs
+      - name: Run Firebase Auth and Firestore Emulator smoke test
+        run: npx --yes firebase-tools emulators:exec --project prime-tube-bd --only auth,firestore "npm run test:emulator"
+      - name: Browser smoke test of every admin page and menu (Firebase stubbed, backend mocked)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run build:e2e
+          npm run test:e2e
+          npm run audit:contrast
+          npm run audit:mobile
+          E2E_UNCONFIGURED=1 npm run build:e2e
+          npm run test:e2e:unconfigured
