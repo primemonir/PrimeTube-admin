@@ -33,7 +33,7 @@ import { validateNotificationInput, validateReleaseInput } from '../netlify/func
 
 const goodRelease = {
   packageId: 'app.primetube', versionName: '3.1.0', sha256: 'a'.repeat(64),
-  signingCertificateSha256: 'B'.repeat(64), downloadUrl: 'https://downloads.example.com/prime-tube.apk', rolloutPercent: 25,
+  signingCertificateSha256: 'B'.repeat(64), downloadUrl: 'https://github.com/example/prime-tube/releases/download/v3.1.0/prime-tube-3.1.0-github-universal.apk', rolloutPercent: 25,
 };
 
 test('release validation accepts strict SemVer and normalizes fingerprints', () => {
@@ -52,6 +52,30 @@ test('release validation rejects invalid SemVer, wrong package and malformed fin
   assert.ok(validateReleaseInput({ ...goodRelease, packageId: 'other.app' }).error);
   assert.ok(validateReleaseInput({ ...goodRelease, sha256: 'xyz' }).error);
   assert.ok(validateReleaseInput({ ...goodRelease, rolloutPercent: 101 }).error);
+});
+
+test('release validation only accepts what the Android OTA client accepts', () => {
+  for (const downloadUrl of [
+    'https://downloads.example.com/prime-tube.apk',
+    'https://evil.example/github.com/prime-tube.apk',
+    'https://github.com.evil.example/prime-tube.apk',
+    'https://github.com:8443/example/prime-tube.apk',
+    'http://github.com/example/prime-tube.apk',
+  ]) {
+    assert.ok(validateReleaseInput({ ...goodRelease, downloadUrl }).error, downloadUrl);
+  }
+  for (const downloadUrl of [
+    'https://github.com/example/prime-tube/releases/download/v3.1.0/app.apk',
+    'https://objects.githubusercontent.com/github-production-release-asset/app.apk',
+    'https://release-assets.githubusercontent.com/github-production-release-asset/app.apk',
+    'https://GitHub.com/example/prime-tube/releases/download/v3.1.0/app.apk',
+  ]) {
+    const result = validateReleaseInput({ ...goodRelease, downloadUrl });
+    assert.ok(result.value, downloadUrl);
+    assert.equal(new URL(result.value.downloadUrl).hostname, new URL(result.value.downloadUrl).hostname.toLowerCase());
+  }
+  assert.ok(validateReleaseInput({ ...goodRelease, versionName: '3.1.0+build.5' }).error);
+  assert.ok(validateReleaseInput({ ...goodRelease, versionName: '3.1.0-rc.1' }).value);
 });
 
 test('notification validation requires a bounded request ID and supported audience', () => {

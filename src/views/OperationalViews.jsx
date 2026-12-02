@@ -107,7 +107,7 @@ export function ReleaseManagerModule({ user, onNotice, isOffline = false }) {
           <Field label="Version name" name="versionName" placeholder="3.1.0" />
           <Field label="APK SHA-256" name="sha256" placeholder="64-character SHA-256" />
           <Field label="Signing certificate SHA-256" name="signingCertificateSha256" placeholder="Preserved release certificate fingerprint" />
-          <Field label="Public HTTPS download URL" name="downloadUrl" type="url" placeholder="https://…" />
+          <Field label="GitHub release APK URL (use the github universal APK)" name="downloadUrl" type="url" placeholder="https://github.com/<owner>/<repo>/releases/download/v3.0.0/prime-tube-3.0.0-github-universal.apk" />
           <label className="config-field"><span>Initial rollout percentage (0 / 10 / 25 / 50 / 100)</span><input type="number" min="0" max="100" step="1" value={form.rolloutPercent} onChange={e=>setForm(v=>({...v,rolloutPercent:e.target.value}))}/></label>
         </div>
         <div className="config-warning" style={{marginTop:14}}><ShieldAlert size={17}/> The server stores the hashes supplied here; verify SHA-256 digest and certificate fingerprint before promoting a draft to 10%, 50% or 100% staged rollout.</div>
