@@ -51,7 +51,7 @@ const navGroups = [
 ];
 
 
-const ADMIN_ACCENTS = { gold: ['#f5f5f5', '#ffffff'], blue: ['#67b8f0', '#b8e0ff'], violet: ['#a78bfa', '#d8ccff'], emerald: ['#52cda0', '#b4f0da'] };
+const ADMIN_ACCENTS = { gold: ['#7C6CFF', '#2FB9FF'], blue: ['#67b8f0', '#b8e0ff'], violet: ['#a78bfa', '#d8ccff'], emerald: ['#52cda0', '#b4f0da'] };
 
 function AdminApp({ authenticatedUser, admin, onSignOut }) {
   const [active, setActive] = useState("Dashboard");
@@ -75,9 +75,9 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
   const [config, setConfig] = useState(() => {
     try { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true,
       nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] },
-      branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#a2a2a2", secondary: "#111111" },
+      branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#7C6CFF", secondary: "#111111" },
       flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true } , history: [] , ...(JSON.parse(localStorage.getItem("primeTubeAdminConfigDraft") || "{}")) }; }
-    catch { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true, nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] }, branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#a2a2a2", secondary: "#111111" }, flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true }, history: [] }; }
+    catch { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true, nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] }, branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#7C6CFF", secondary: "#111111" }, flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true }, history: [] }; }
   });
   const [navMode, setNavMode] = useState("user");
   React.useEffect(() => watchTables(), []);
@@ -93,6 +93,7 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
 
   React.useEffect(() => { try { localStorage.setItem("primeTubeAdminTheme", uiTheme); } catch {} }, [uiTheme]);
   React.useEffect(() => { document.body.style.overflow = sidebarOpen ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [sidebarOpen]);
+  React.useEffect(() => { if (!showProfile) return; const onDown = (event) => { if (!event.target.closest(".profile-wrap")) setShowProfile(false); }; document.addEventListener("pointerdown", onDown); return () => document.removeEventListener("pointerdown", onDown); }, [showProfile]);
   const pageTitle = active === "Dashboard" ? "Command center" : active === "App Settings" ? "Admin Console Preferences" : active;
   const accent = ADMIN_ACCENTS[config.accent] || ADMIN_ACCENTS.gold;
   const shellStyle = { "--gold": accent[0], "--gold2": accent[1], "--surface-radius": config.radius === "small" ? "7px" : config.radius === "large" ? "16px" : "11px" };
@@ -117,7 +118,7 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
 
     <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
       <div className="brand">
-        <div className="brand-mark"><span>P</span><Play size={13} fill="currentColor" /></div>
+        <div className="brand-mark"><svg viewBox="0 0 192 192" aria-hidden="true"><defs><linearGradient id="brandGrad" x1="0" y1="0" x2="192" y2="192" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#7C6CFF"/><stop offset=".52" stopColor="#2FB9FF"/><stop offset="1" stopColor="#2EE6C8"/></linearGradient></defs><rect x="6" y="6" width="180" height="180" rx="42" fill="url(#brandGrad)"/><path d="M82 68c0-4.2 4.6-6.7 8.2-4.4l41.6 26.2c3.3 2.1 3.3 6.9 0 9L90.2 125c-3.6 2.3-8.2-.2-8.2-4.4z" fill="#fff"/></svg></div>
         <div className="brand-copy"><strong>PRIME <em>TUBE</em></strong><small>CONTROL CENTER</small></div>
         <button className="icon-btn sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Close menu"><X size={18}/></button>
       </div>
