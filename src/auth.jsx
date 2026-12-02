@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import BrandLogo from "./components/BrandLogo.jsx";
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, firebaseConfigured, firebaseProblems, googleProvider } from './lib/firebase';
 import { ShieldCheck, LogIn, LogOut, LoaderCircle, LockKeyhole } from 'lucide-react';
@@ -95,5 +96,5 @@ export function AuthGate({ children }) {
 }
 
 function GateScreen({ title, detail, error, action, actionLabel = 'Continue with Google', actionBusy = false, busy = false }) {
-  return <main className="auth-screen"><section className="auth-card" aria-labelledby="auth-title"><div className="auth-mark" aria-hidden="true"><span>P</span></div><div className="auth-eyebrow"><ShieldCheck size={14}/> SECURE ADMIN ACCESS</div><h1 id="auth-title">{title}</h1><p>{detail}</p>{error && <div className="auth-error" role="alert">{error}</div>}{action && <button className="auth-action" onClick={action} disabled={actionBusy} aria-busy={actionBusy}>{actionBusy ? <LoaderCircle size={17} className="auth-spinner"/> : actionLabel === 'Continue with Google' ? <LogIn size={17}/> : <LogOut size={17}/>} {actionBusy ? 'Please wait…' : actionLabel}</button>}{busy && <div className="auth-loading" role="status"><LoaderCircle size={17} className="auth-spinner"/> Please wait…</div>}<small><LockKeyhole size={12}/> Protected by Firebase Authentication and server-side RBAC</small></section></main>;
+  return <main className="auth-screen"><section className="auth-card" aria-labelledby="auth-title"><div className="auth-mark" aria-hidden="true"><BrandLogo size={44} radius={11} /></div><div className="auth-eyebrow"><ShieldCheck size={14}/> SECURE ADMIN ACCESS</div><h1 id="auth-title">{title}</h1><p>{detail}</p>{error && <div className="auth-error" role="alert">{error}</div>}{action && <button className="auth-action" onClick={action} disabled={actionBusy} aria-busy={actionBusy}>{actionBusy ? <LoaderCircle size={17} className="auth-spinner"/> : actionLabel === 'Continue with Google' ? <LogIn size={17}/> : <LogOut size={17}/>} {actionBusy ? 'Please wait…' : actionLabel}</button>}{busy && <div className="auth-loading" role="status"><LoaderCircle size={17} className="auth-spinner"/> Please wait…</div>}<small><LockKeyhole size={12}/> Protected by Firebase Authentication and server-side RBAC</small></section></main>;
 }

@@ -1,4 +1,4 @@
-const CACHE = 'prime-admin-shell-v2'; // bumped: v1 could contain cached admin API responses; activate() purges it
+const CACHE = 'prime-tube-admin-v2'; // v2: purges every older cache on activate
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.svg', '/icons/icon-512.svg'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
