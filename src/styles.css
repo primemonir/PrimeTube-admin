@@ -704,3 +704,22 @@ body{background:var(--bg)}
 .theme-light .footer{color:#8494B3}
 .theme-light ::-webkit-scrollbar-thumb{background:#C9D2E4}
 @media(prefers-reduced-motion:reduce){.content>*,.scrim,.confirm-dialog,.command-dialog,.boot-splash-card,.auth-card,.profile-menu,.user-inspector-drawer,.command-hero-orb,.boot-logo-ring{animation:none!important}.nav-item:hover,.metric-card:hover{transform:none}}
+/* ---------- Prime OS theme integrity: every surface follows the theme ---------- */
+.error-boundary{background:var(--panel);color:var(--text-strong);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-sm);max-width:520px}
+.error-boundary p{color:var(--text-soft);opacity:1}
+.error-boundary-actions{display:flex;gap:10px;justify-content:center}
+.theme-light .error-boundary{background:#FFFFFF;color:#131828;border-color:#E0E5F0}
+.theme-light .error-boundary p{color:#5D6B8C}
+.theme-light .segmented{background:#E8ECF5;border-color:#D5DCEC}
+.theme-light .segmented button{color:#5D6B8C}
+.theme-light .segmented button.selected{background:#FFFFFF;color:#131828;box-shadow:0 2px 8px rgba(30,41,82,.12)}
+.theme-light .brand-preview{background:#F5F7FC;border-color:#E2E8F4;color:#131828}
+.theme-light .brand-preview small{color:#8494B3}
+.theme-light .command-search{background:#FFFFFF;border-color:#D5DCEC;color:#26304A}
+.theme-light .system-status{background:#FFFFFF;border-color:#E0E5F0;color:#47536E}
+.theme-light .nav-policy-row{border-color:#E4E9F3}
+.theme-light .nav-policy-row small{color:#8494B3}
+.theme-light .history-row{border-color:#E4E9F3}
+.theme-light .diff-empty-state,.theme-light .empty-history{background:#F5F7FC;border-color:#E2E8F4;color:#5D6B8C}
+.theme-light .config-info{background:rgba(124,108,255,.07);border-color:#D9DDF2;color:#47536E}
+.theme-light .draft-pill{background:rgba(124,108,255,.10);color:#5B54A6}
