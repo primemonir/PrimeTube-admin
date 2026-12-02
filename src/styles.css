@@ -723,3 +723,35 @@ body{background:var(--bg)}
 .theme-light .diff-empty-state,.theme-light .empty-history{background:#F5F7FC;border-color:#E2E8F4;color:#5D6B8C}
 .theme-light .config-info{background:rgba(124,108,255,.07);border-color:#D9DDF2;color:#47536E}
 .theme-light .draft-pill{background:rgba(124,108,255,.10);color:#5B54A6}
+/* ---------- Prime OS theme integrity v2: config family + stragglers ---------- */
+.theme-light .api-ping-badge{background:#FFFFFF;border-color:#E0E5F0;color:#47536E}
+.theme-light .config-field input,.theme-light .config-field select{background:#FFFFFF;border-color:#D5DCEC;color:#131828}
+.theme-light .config-field>span{color:#5D6B8C}
+.theme-light .config-title{border-bottom-color:#E4E9F3}
+.theme-light .config-title p,.theme-light .config-note{color:#5D6B8C}
+.theme-light .config-toggle{border-bottom-color:#E4E9F3}
+.theme-light .config-toggle b{color:#131828}
+.theme-light .config-toggle small{color:#8494B3}
+.theme-light .config-toggle i{background:#C9D2E4}
+.theme-light .config-toggle i:after{background:#FFFFFF}
+.theme-light .config-toggle input:checked+i{background:#7C6CFF}
+.theme-light .config-warning{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.35);color:#7C5E10}
+.theme-light .config-side li{border-left-color:#E0E5F0}
+.theme-light .config-side li b{color:#131828}
+.theme-light .config-side li span{color:#8494B3}
+.theme-light .config-side-status{background:#F5F7FC;border-color:#E2E8F4;color:#5D6B8C}
+.theme-light .side-icon{background:rgba(124,108,255,.12);color:#6A5CFF}
+.theme-light .brand-preview b{color:#131828}
+.theme-light .brand-preview small,.theme-light .brand-preview>span{color:#8494B3}
+.theme-light .nav-policy-row b{color:#131828}
+.theme-light .drag-handle{color:#8494B3}
+.theme-light .history-row b{color:#131828}
+.theme-light .history-row small,.theme-light .history-row>span{color:#8494B3}
+.theme-light .rollback-version-row{background:#F5F7FC;border-color:#E2E8F4;color:#26304A}
+.theme-light .rollback-version-row small{color:#8494B3}
+.theme-light .diff-old{color:#B91C1C}
+.theme-light .diff-new{color:#047857}
+.theme-light .approval-card{background:#FFFFFF;border-color:#E2E8F4}
+.theme-light .drawer-section{background:#F5F7FC;border-color:#E2E8F4}
+.theme-light .dashboard-empty{border-color:#D5DCEC;color:#5D6B8C}
+.theme-light .dashboard-empty>svg{color:#8494B3}
