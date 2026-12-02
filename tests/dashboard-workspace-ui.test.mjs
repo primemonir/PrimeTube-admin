@@ -8,7 +8,9 @@ const css = fs.readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8
 
 test('premium Command Center replaces the former monolithic dashboard view', () => {
   assert.match(main, /<DashboardWorkspace\s+user=\{authenticatedUser\}\s+refreshKey=\{moduleRefreshKey\}\s+isOnline=/);
-  assert.match(component, /PRIME COMMAND CENTER/);
+  assert.doesNotMatch(component, /command-hero/, 'the oversized welcome hero is removed in v2');
+  assert.match(component, /health-strip/, 'a slim live health strip replaces the hero');
+  assert.match(component, /admin-system-readiness/, 'checklist is driven by the live readiness service');
   assert.match(component, /Open command palette/);
   assert.match(component, /Run diagnostics/);
 });

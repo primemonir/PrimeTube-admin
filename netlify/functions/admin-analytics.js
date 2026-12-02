@@ -7,10 +7,10 @@ export async function handler(event) {
   try {
     const auth = await requireAdmin(event, 'analytics:read');
     if (auth.error) return auth.error;
-    const period = ['7d', '30d', '90d'].includes(event.queryStringParameters?.period)
+    const period = ['24h', '7d', '30d', '90d'].includes(event.queryStringParameters?.period)
       ? event.queryStringParameters.period : '7d';
     const snap = await db.collection('analyticsDaily').orderBy('date', 'desc').limit(
-      period === '7d' ? 7 : period === '30d' ? 30 : 90
+      period === '24h' ? 1 : period === '7d' ? 7 : period === '30d' ? 30 : 90
     ).get();
     const days = snap.docs.map(doc => {
       const data = doc.data();

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import "./styles.css";
 import { ADMIN_PAGE_NAMES, ADMIN_QUICK_ACTIONS, getAdminPageKind } from "./lib/admin-navigation.js";
+import { ADMIN_HUBS, hubForPage, hubById, pageSlug, pageForSlug, PAGE_DESCRIPTIONS } from "./lib/module-registry.js";
 import ToastViewport from "./components/ToastViewport.jsx";
 import RouteProgressBar from "./components/RouteProgressBar.jsx";
 import ShimmerSkeleton from "./components/ShimmerSkeleton.jsx";
@@ -34,25 +35,8 @@ const ControlView = lazyWithRetry(() => import("./views/ControlView.jsx"));
 const CHUNK_PREFETCH = { Users: () => import("./views/UsersView.jsx"), Analytics: () => import("./views/AnalyticsView.jsx"), "Support Inbox": () => import("./views/SupportView.jsx"), "Navigation Studio": () => import("./views/ControlView.jsx"), "Feature Flags": () => import("./views/ControlView.jsx"), "Branding Studio": () => import("./views/ControlView.jsx"), "Maintenance Mode": () => import("./views/ControlView.jsx"), Administrators: () => import("./views/DataWorkspaceView.jsx"), Devices: () => import("./views/DataWorkspaceView.jsx") };
 const prefetchPage = (name) => { try { CHUNK_PREFETCH[name]?.(); } catch { /* prefetch is best-effort */ } };
 
-const navGroups = [
-  { title: "OVERVIEW", items: [
-    ["Dashboard", LayoutDashboard], ["Live Operations", Activity], ["Diagnostic Center", Cpu], ["Analytics", Gauge], ["Remote Commands", Radio], ["Approval Inbox", ShieldCheck], ["AI Governance", Sparkles], ["Personal Assistant", BrainCircuit], ["Knowledge Base", BookOpen]
-  ]},
-  { title: "APP CONTROL", items: [
-    ["App Settings", Settings2], ["Navigation Studio", Smartphone], ["Branding Studio", Palette], ["Feature Flags", Blocks],
-    ["Announcements", Bell], ["Maintenance Mode", AlertTriangle], ["Configuration History", History]
-  ]},
-  { title: "PEOPLE & ACCESS", items: [
-    ["Users", Users], ["Administrators", ShieldCheck], ["Devices", Smartphone], ["Crash Reports", AlertTriangle], ["Privacy Requests", ShieldAlert], ["Retention Preview", History]
-  ]},
-  { title: "RELEASES", items: [
-    ["Release Manager", PackageCheck], ["Build History", FileClock], ["Upstream Tracker", Globe2]
-  ]},
-  { title: "AUTOMATION", items: [["Automation Center", Workflow], ["Bot Management", Bot]] },
-  { title: "TRUST & SUPPORT", items: [
-    ["Security Center", LockKeyhole], ["Audit Logs", Shield], ["Support Inbox", LifeBuoy], ["Help & Runbooks", CircleHelp]
-  ]}
-];
+const PAGE_ICONS = { Dashboard: LayoutDashboard, "Live Operations": Activity, "Diagnostic Center": Cpu, Analytics: Gauge, "Remote Commands": Radio, "Approval Inbox": ShieldCheck, "AI Governance": Sparkles, "Personal Assistant": BrainCircuit, "Knowledge Base": BookOpen, "App Settings": Settings2, "Navigation Studio": Smartphone, "Branding Studio": Palette, "Feature Flags": Blocks, Announcements: Bell, "Maintenance Mode": AlertTriangle, "Configuration History": History, Users: Users, Administrators: ShieldCheck, Devices: Smartphone, "Crash Reports": AlertTriangle, "Privacy Requests": ShieldAlert, "Retention Preview": History, "Release Manager": PackageCheck, "Build History": FileClock, "Upstream Tracker": Globe2, "Automation Center": Workflow, "Bot Management": Bot, "Security Center": LockKeyhole, "Audit Logs": Shield, "Support Inbox": LifeBuoy, "Help & Runbooks": CircleHelp };
+const navGroups = ADMIN_HUBS.map(hub => ({ title: hub.title.toUpperCase(), items: hub.pages.map(page => [page, PAGE_ICONS[page] || LayoutDashboard]) }));
 
 
 const ADMIN_ACCENTS = { gold: ['#3B82F6', '#2563EB'], blue: ['#67b8f0', '#b8e0ff'], violet: ['#a78bfa', '#d8ccff'], emerald: ['#52cda0', '#b4f0da'] };
@@ -60,7 +44,7 @@ const ADMIN_ACCENTS = { gold: ['#3B82F6', '#2563EB'], blue: ['#67b8f0', '#b8e0ff
 const ADMIN_CONFIG_DEFAULTS = {
   theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true,
   nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] },
-  branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#7C6CFF", secondary: "#111111" },
+  branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#2563EB", secondary: "#111111" },
   flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false },
   maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true },
   history: [],
@@ -89,7 +73,7 @@ function loadAdminConfig() {
 }
 
 function AdminApp({ authenticatedUser, admin, onSignOut }) {
-  const [active, setActive] = useState(() => { try { const slug = decodeURIComponent(window.location.hash.replace(/^#\/?/, "").split("?")[0]); const match = ADMIN_PAGE_NAMES.find(name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-") === slug); return match || "Dashboard"; } catch { return "Dashboard"; } });
+  const [active, setActive] = useState(() => { try { const raw = decodeURIComponent(window.location.hash.replace(/^#\/?/, "")); const [hubPart, queryPart] = raw.split("?"); const tabSlug = new URLSearchParams(queryPart || "").get("tab"); return (tabSlug && pageForSlug(tabSlug)) || pageForSlug(hubPart) || hubById(hubPart)?.pages[0] || "Dashboard"; } catch { return "Dashboard"; } });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
@@ -137,8 +121,8 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
   React.useEffect(() => { document.documentElement.dataset.density = config.density || "comfortable"; document.documentElement.dataset.radius = config.radius || "medium"; document.documentElement.dataset.motion = config.motion === false ? "off" : "on"; }, [config.density, config.radius, config.motion]);
   React.useEffect(() => { document.body.style.overflow = sidebarOpen ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [sidebarOpen]);
   React.useEffect(() => { window.scrollTo(0, 0); if (document.documentElement) document.documentElement.scrollTop = 0; }, [active]);
-  React.useEffect(() => { const slug = active.toLowerCase().replace(/[^a-z0-9]+/g, "-"); const target = `#${slug}`; if (window.location.hash !== target) history.pushState(null, "", target); }, [active]);
-  React.useEffect(() => { const onHash = () => { const slug = decodeURIComponent(window.location.hash.replace(/^#\/?/, "").split("?")[0]); const match = ADMIN_PAGE_NAMES.find(name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-") === slug); if (match) { setActive(match); setSidebarOpen(false); } }; window.addEventListener("hashchange", onHash); return () => window.removeEventListener("hashchange", onHash); }, []);
+  React.useEffect(() => { const target = `#${hubForPage(active).id}?tab=${pageSlug(active)}`; if (window.location.hash !== target) history.pushState(null, "", target); }, [active]);
+  React.useEffect(() => { const onHash = () => { const raw = decodeURIComponent(window.location.hash.replace(/^#\/?/, "")); const [hubPart, queryPart] = raw.split("?"); const tabSlug = new URLSearchParams(queryPart || "").get("tab"); const match = (tabSlug && pageForSlug(tabSlug)) || pageForSlug(hubPart) || hubById(hubPart)?.pages[0]; if (match) { setActive(match); setSidebarOpen(false); } }; window.addEventListener("hashchange", onHash); return () => window.removeEventListener("hashchange", onHash); }, []);
   // Single-overlay mutex: opening any overlay closes the others.
   React.useEffect(() => { if (sidebarOpen) { setShowProfile(false); setCommandOpen(false); } }, [sidebarOpen]);
   React.useEffect(() => { if (commandOpen) { setShowProfile(false); setSidebarOpen(false); } }, [commandOpen]);
@@ -206,11 +190,12 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
         <NetworkResilienceBar isOnline={isOnline} reconnectedAt={reconnectedAt} onManualSync={refreshCurrent} />
 
         <div className="page-heading">
-          <div><div className="eyebrow"><Sparkles size={13}/> PRIME TUBE / ADMIN</div><h1>{pageTitle}<span className="heading-period">.</span></h1><p>{active==="Dashboard" ? "A clear view of your app, releases, people and platform health." : `Manage ${active.toLowerCase()} from one secure workspace.`}</p></div>
+          <div><div className="eyebrow"><Sparkles size={13}/> PRIME TUBE / ADMIN</div><h1>{pageTitle}<span className="heading-period">.</span></h1><p>{PAGE_DESCRIPTIONS[active] || "Secure workspace."}</p></div>
           <div className="heading-actions"><button className="secondary-btn" onClick={refreshCurrent}><RefreshCw size={15}/> Refresh</button><button className="primary-btn" onClick={()=>{setCommandOpen(true);setCommandQuery("");}}><Plus size={16}/> Quick actions</button></div>
         </div>
 
         <ToastViewport notice={notice} kind={noticeKind} onDismiss={()=>setNotice("")} />
+        {hubForPage(active).pages.length > 1 && <nav className="hub-tabs" aria-label={`${hubForPage(active).title} sections`}>{hubForPage(active).pages.map(page => <button key={page} className={page === active ? "selected" : ""} onClick={() => go(page)} onMouseEnter={() => prefetchPage(page)}>{page}</button>)}</nav>}
 
         <ErrorBoundary scope="page" resetKey={`${active}-${moduleRefreshKey}`} onHome={()=>go("Dashboard")}>
         {active==="Dashboard" ? <DashboardWorkspace user={authenticatedUser} refreshKey={moduleRefreshKey} isOnline={isOnline} pingMs={pingMs} pingStatus={pingStatus} onNavigate={go} onRefresh={refreshCurrent} onOpenCommand={()=>{setCommandOpen(true);setCommandQuery("");}} /> : active === "Live Operations" ? <LiveOperationsView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} /> : active === "Upstream Tracker" ? <UpstreamTrackerView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} /> : active === "Build History" ? <BuildHistoryView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} /> : getAdminPageKind(active) === "status" ? <SecurityCenterModule key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} mode={active} onNotice={action} /> : getAdminPageKind(active) === "configuration" ? <Suspense fallback={<ShimmerSkeleton rows={3} label="Loading control workspace…" />}><ControlView key={`${active}-${moduleRefreshKey}`} active={active} config={config} setConfig={setConfig} navMode={navMode} setNavMode={setNavMode} onNotice={action} user={authenticatedUser} isOffline={!isOnline} uiTheme={uiTheme} setUiTheme={setUiTheme} /></Suspense> : getAdminPageKind(active) === "data" ? <Suspense fallback={<ShimmerSkeleton rows={4} label="Loading data workspace…" />}>{active === "Users" ? <UsersView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} adminRole={admin?.role} onNotice={action} isOffline={!isOnline} /> : active === "Analytics" ? <AnalyticsView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : active === "Support Inbox" ? <SupportView key={`${active}-${moduleRefreshKey}`} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : <DataWorkspaceView key={`${active}-${moduleRefreshKey}`} active={active} user={authenticatedUser} onNotice={action} isOffline={!isOnline} />}</Suspense> : getAdminPageKind(active) === "release" ? <ReleaseManagerModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "notifications" ? <NotificationModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "remote" ? <RemoteCommandsModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "ai" ? <AiGovernanceModule key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "approvals" ? <ApprovalInbox key={moduleRefreshKey} user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "assistant" ? <PersonalAssistantView user={authenticatedUser} onNavigate={go} /> : getAdminPageKind(active) === "knowledge" ? <KnowledgeBaseView user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : getAdminPageKind(active) === "automation" ? (active === "Bot Management" ? <BotManagementView user={authenticatedUser} onNotice={action} isOffline={!isOnline} /> : <AutomationCenterView user={authenticatedUser} onNotice={action} isOffline={!isOnline} />) : <WorkspaceModule active={active} onNavigate={go} />}
