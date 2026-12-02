@@ -755,3 +755,6 @@ body{background:var(--bg)}
 .theme-light .drawer-section{background:#F5F7FC;border-color:#E2E8F4}
 .theme-light .dashboard-empty{border-color:#D5DCEC;color:#5D6B8C}
 .theme-light .dashboard-empty>svg{color:#8494B3}
+/* Brand preview name: force readable contrast in light theme */
+.app-shell.theme-light .brand-preview b{color:#131828!important}
+.app-shell.theme-light .brand-preview small{color:#5D6B8C!important}
