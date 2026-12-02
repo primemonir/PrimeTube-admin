@@ -53,6 +53,37 @@ const navGroups = [
 
 const ADMIN_ACCENTS = { gold: ['#7C6CFF', '#2FB9FF'], blue: ['#67b8f0', '#b8e0ff'], violet: ['#a78bfa', '#d8ccff'], emerald: ['#52cda0', '#b4f0da'] };
 
+const ADMIN_CONFIG_DEFAULTS = {
+  theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true,
+  nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] },
+  branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#7C6CFF", secondary: "#111111" },
+  flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false },
+  maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true },
+  history: [],
+};
+// A stored draft from an older build can carry malformed sections (e.g. nav
+// lists that are not arrays). Merge it over the defaults with type checks so
+// a bad draft can never crash a configuration view again.
+function sanitizeAdminConfig(raw) {
+  const d = ADMIN_CONFIG_DEFAULTS;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...d };
+  const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  const strArr = (v, fb) => (Array.isArray(v) && v.every(x => typeof x === "string") ? v : fb);
+  const nav = obj(raw.nav);
+  return {
+    ...d, ...raw,
+    nav: { user: strArr(nav.user, d.nav.user), defaults: strArr(nav.defaults, d.nav.defaults), locked: strArr(nav.locked, d.nav.locked) },
+    branding: { ...d.branding, ...obj(raw.branding) },
+    flags: { ...d.flags, ...obj(raw.flags) },
+    maintenance: { ...d.maintenance, ...obj(raw.maintenance) },
+    history: Array.isArray(raw.history) ? raw.history : [],
+  };
+}
+function loadAdminConfig() {
+  try { return sanitizeAdminConfig(JSON.parse(localStorage.getItem("primeTubeAdminConfigDraft") || "{}")); }
+  catch { return { ...ADMIN_CONFIG_DEFAULTS }; }
+}
+
 function AdminApp({ authenticatedUser, admin, onSignOut }) {
   const [active, setActive] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -72,13 +103,7 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
 
   const { isOnline, pingMs, pingStatus, reconnectedAt, measurePing } = useNetworkAndPing(authenticatedUser, handleAutoSync);
 
-  const [config, setConfig] = useState(() => {
-    try { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true,
-      nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] },
-      branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#7C6CFF", secondary: "#111111" },
-      flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true } , history: [] , ...(JSON.parse(localStorage.getItem("primeTubeAdminConfigDraft") || "{}")) }; }
-    catch { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true, nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] }, branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#7C6CFF", secondary: "#111111" }, flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true }, history: [] }; }
-  });
+  const [config, setConfig] = useState(loadAdminConfig);
   const [navMode, setNavMode] = useState("user");
   React.useEffect(() => watchTables(), []);
   React.useEffect(() => { if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
