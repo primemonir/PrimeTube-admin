@@ -118,6 +118,7 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
 
   React.useEffect(() => { try { localStorage.setItem("primeTubeAdminTheme", uiTheme); } catch {} }, [uiTheme]);
   React.useEffect(() => { document.body.style.overflow = sidebarOpen ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [sidebarOpen]);
+  React.useEffect(() => { window.scrollTo(0, 0); if (document.documentElement) document.documentElement.scrollTop = 0; }, [active]);
   React.useEffect(() => { if (!showProfile) return; const onDown = (event) => { if (!event.target.closest(".profile-wrap")) setShowProfile(false); }; document.addEventListener("pointerdown", onDown); return () => document.removeEventListener("pointerdown", onDown); }, [showProfile]);
   const pageTitle = active === "Dashboard" ? "Command center" : active === "App Settings" ? "Admin Console Preferences" : active;
   const accent = ADMIN_ACCENTS[config.accent] || ADMIN_ACCENTS.gold;
