@@ -172,7 +172,8 @@ export function ConfigurationModule({ active, config, setConfig, navMode, setNav
   const Field = ({ label, value, onChange, placeholder }) => <label className="config-field"><span>{label}</span><input value={value} placeholder={placeholder || ""} onChange={e=>onChange(e.target.value)} /></label>;
   const navItems = ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"];
   const nav = config.nav || {};
-  const current = nav[navMode] || [];
+  const current = Array.isArray(nav[navMode]) ? nav[navMode] : [];
+  const historyList = Array.isArray(config.history) ? config.history : [];
   const setNav = (next) => update("nav", { ...nav, [navMode]: next });
 
   return <div className="config-layout">
@@ -205,7 +206,7 @@ export function ConfigurationModule({ active, config, setConfig, navMode, setNav
       {active === "Configuration History" && <>
         <h3>Draft & Server Version History</h3>
         <p className="config-note">Compare local draft changes against the active server configuration or perform a 1-click rollback to any prior version.</p>
-        {(config.history||[]).length===0?<div className="empty-history">No local configuration drafts saved yet.</div>:(config.history||[]).map(item=><div className="history-row" key={item.id}><History size={15}/><div><b>{item.section}</b><small>{new Date(item.at).toLocaleString()}</small></div><span>{item.status}</span></div>)}
+        {historyList.length===0?<div className="empty-history">No local configuration drafts saved yet.</div>:historyList.map(item=><div className="history-row" key={item.id}><History size={15}/><div><b>{item.section}</b><small>{new Date(item.at).toLocaleString()}</small></div><span>{item.status}</span></div>)}
       </>}
 
       {active !== "App Settings" && <ConfigDiffViewer
