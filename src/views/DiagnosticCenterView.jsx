@@ -70,14 +70,14 @@ export default function DiagnosticCenterView({ user, onNotice }) {
                 const isStandby = sub.status === 'standby';
                 return (
                   <div key={sub.id} className="check-row" style={{ padding: '14px 16px', border: '1px solid var(--line-soft)', borderRadius: 10, background: 'var(--card-inset)' }}>
-                    <span style={{ color: isHealthy ? '#10B981' : isStandby ? '#a2a2a2' : '#EF4444' }}>
+                    <span style={{ color: isHealthy ? '#10B981' : isStandby ? '#F59E0B' : '#EF4444' }}>
                       {isHealthy ? <Check size={16} /> : <AlertTriangle size={16} />}
                     </span>
                     <div style={{ flex: 1 }}>
                       <b style={{ display: 'block', fontSize: 14 }}>{sub.name}</b>
                       <small style={{ color: 'var(--text-soft)' }}>{sub.detail}</small>
                     </div>
-                    <span className={`status-pill ${isHealthy ? 'online' : 'offline'}`} style={{ textTransform: 'uppercase', fontSize: 11 }}>
+                    <span className={`status-pill ${isHealthy ? 'online' : isStandby ? 'standby' : 'offline'}`} style={{ textTransform: 'uppercase', fontSize: 11 }}>
                       {sub.status}
                     </span>
                   </div>
@@ -88,20 +88,6 @@ export default function DiagnosticCenterView({ user, onNotice }) {
         )}
       </section>
 
-      <section className="panel" style={{ padding: 22 }}>
-        <div className="panel-head">
-          <div>
-            <h2><Smartphone size={17} /> Modular Android Integration Kit</h2>
-            <p>Four Kotlin modules: HeartbeatSender, RemoteConfigClient, ConfigAcknowledgement and ForceLogoutListener.</p>
-          </div>
-          <button type="button" className="secondary-btn" onClick={() => onNotice?.('Android Integration Kit: see android-client/ plus Firebase Setup, App Check, Android Permissions and Privacy Consent guides. Template only; not yet compiled into the Android app.')}>
-            Verify Kit Location
-          </button>
-        </div>
-        <div className="config-info">
-          <ShieldAlert size={16} /> This is a modular source template. It has not been compiled against the existing Android Gradle project or shipped in an APK. FCM token registration and client delivery receipts are not yet wired into the Android app.
-        </div>
-      </section>
     </div>
   );
 }

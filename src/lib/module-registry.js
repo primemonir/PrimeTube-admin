@@ -70,7 +70,7 @@ export const ADMIN_HUBS = Object.freeze([
   { id: 'releases', title: 'Releases & Remote', pages: ['Release Manager', 'Remote Commands', 'Build History'] },
   { id: 'announcements', title: 'Announcements', pages: ['Announcements'] },
   { id: 'support', title: 'Support & Crashes', pages: ['Support Inbox', 'Crash Reports'] },
-  { id: 'automation', title: 'Automation & AI', pages: ['Approval Inbox', 'AI Governance', 'Automation Center', 'Bot Management', 'Knowledge Base', 'Personal Assistant'] },
+  { id: 'automation', title: 'Automation & AI', pages: ['Approval Inbox', 'AI Governance', 'Automation Center', 'Bot Management', 'Knowledge Base'] },
   { id: 'security', title: 'Security & Health', pages: ['Security Center', 'Diagnostic Center', 'Live Operations', 'Upstream Tracker', 'Audit Logs'] },
   { id: 'settings', title: 'Settings & Privacy', pages: ['App Settings', 'Privacy Requests', 'Retention Preview', 'Help & Runbooks'] },
 ].map(hub => Object.freeze({ ...hub, pages: Object.freeze([...hub.pages]) })));

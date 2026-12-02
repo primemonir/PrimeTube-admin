@@ -21,6 +21,13 @@ export async function callAdminFunction(user, functionName, { method = 'GET', qu
     for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
   }
   const headers = { Authorization: `Bearer ${token}` };
+  if (method !== 'GET') {
+    // Replay protection: the server verifies a single-use nonce + timestamp.
+    headers['X-Request-Nonce'] = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    headers['X-Request-Timestamp'] = String(Date.now());
+  }
   const options = { method, headers, cache: 'no-store', signal };
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';

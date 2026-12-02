@@ -50,26 +50,26 @@ export async function handler(event) {
       {
         id: 'remote_config_sync',
         name: 'Remote Configuration & Android ACK Pipeline',
-        status: remoteConfigState === 'confirmed' ? 'healthy' : remoteConfigState === 'timed_out' || remoteConfigState === 'rejected' ? 'degraded' : 'standby',
+        status: ['confirmed', 'received', 'pending', 'published'].includes(remoteConfigState) ? 'healthy' : remoteConfigState === 'timed_out' || remoteConfigState === 'rejected' ? 'degraded' : 'standby',
         detail: `Current sync state: ${remoteConfigState}`,
       },
       {
         id: 'android_ingestion',
         name: 'Android Telemetry & Heartbeat Ingestion',
-        status: process.env.ANDROID_INGESTION_ENABLED === 'true' && readiness.checks.androidAppCheckRequired ? 'healthy' : 'standby',
-        detail: process.env.ANDROID_INGESTION_ENABLED === 'true' ? 'Enabled with App Check enforcement' : 'Fail-closed (Disabled until Android client deployment)',
+        status: process.env.ANDROID_INGESTION_ENABLED === 'true' ? (readiness.checks.androidAppCheckRequired ? 'healthy' : 'degraded') : 'standby',
+        detail: process.env.ANDROID_INGESTION_ENABLED === 'true' ? (readiness.checks.androidAppCheckRequired ? 'Enabled with App Check enforcement' : 'Enabled — App Check enforcement is not required by the current server configuration') : 'Disabled (fail-closed until Android client deployment)',
       },
       {
         id: 'ota_release_manager',
         name: 'OTA Release & Staged Rollout Engine',
-        status: activeReleaseState === 'rolled_back' ? 'degraded' : 'standby',
+        status: activeReleaseState === 'rolled_back' ? 'degraded' : ['active', 'published', 'rolling_out', 'completed'].includes(activeReleaseState) ? 'healthy' : 'standby',
         detail: `Release state: ${activeReleaseState}`,
       },
       {
         id: 'fcm_push_broadcast',
         name: 'FCM Push Notification Dispatch',
         status: process.env.FCM_DISPATCH_ENABLED === 'true' ? 'healthy' : 'standby',
-        detail: process.env.FCM_DISPATCH_ENABLED === 'true' ? 'FCM dispatch active' : 'Draft & queue mode active (FCM_DISPATCH_ENABLED=false)',
+        detail: process.env.FCM_DISPATCH_ENABLED === 'true' ? 'FCM dispatch active' : 'Draft & queue mode active (dispatch disabled)',
       },
     ];
 
