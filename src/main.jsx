@@ -19,17 +19,20 @@ import ShimmerSkeleton from "./components/ShimmerSkeleton.jsx";
 import NetworkResilienceBar, { ApiPingBadge, useNetworkAndPing } from "./components/NetworkResilienceBar.jsx";
 import SecurityAutoLock from "./components/SecurityAutoLock.jsx";
 import BrandLogo from "./components/BrandLogo.jsx";
+import { lazyWithRetry } from "./lib/lazyWithRetry.js";
 import { SecurityCenterModule, ReleaseManagerModule, NotificationModule, RemoteCommandsModule, AiGovernanceModule, WorkspaceModule } from "./views/OperationalViews.jsx";
 import DashboardWorkspace from "./views/DashboardWorkspace.jsx";
 import ApprovalInbox from "./views/ApprovalInbox.jsx";
 import { PersonalAssistantView, AutomationCenterView, BotManagementView, KnowledgeBaseView } from "./views/AssistantAutomationView.jsx";
 import { LiveOperationsView, UpstreamTrackerView, BuildHistoryView } from "./views/OperationsWorkspaceViews.jsx";
 
-const UsersView = lazy(() => import("./views/UsersView.jsx"));
-const AnalyticsView = lazy(() => import("./views/AnalyticsView.jsx"));
-const SupportView = lazy(() => import("./views/SupportView.jsx"));
-const DataWorkspaceView = lazy(() => import("./views/DataWorkspaceView.jsx"));
-const ControlView = lazy(() => import("./views/ControlView.jsx"));
+const UsersView = lazyWithRetry(() => import("./views/UsersView.jsx"));
+const AnalyticsView = lazyWithRetry(() => import("./views/AnalyticsView.jsx"));
+const SupportView = lazyWithRetry(() => import("./views/SupportView.jsx"));
+const DataWorkspaceView = lazyWithRetry(() => import("./views/DataWorkspaceView.jsx"));
+const ControlView = lazyWithRetry(() => import("./views/ControlView.jsx"));
+const CHUNK_PREFETCH = { Users: () => import("./views/UsersView.jsx"), Analytics: () => import("./views/AnalyticsView.jsx"), "Support Inbox": () => import("./views/SupportView.jsx"), "Navigation Studio": () => import("./views/ControlView.jsx"), "Feature Flags": () => import("./views/ControlView.jsx"), "Branding Studio": () => import("./views/ControlView.jsx"), "Maintenance Mode": () => import("./views/ControlView.jsx"), Administrators: () => import("./views/DataWorkspaceView.jsx"), Devices: () => import("./views/DataWorkspaceView.jsx") };
+const prefetchPage = (name) => { try { CHUNK_PREFETCH[name]?.(); } catch { /* prefetch is best-effort */ } };
 
 const navGroups = [
   { title: "OVERVIEW", items: [
@@ -174,7 +177,7 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
       <nav className="navigation">
         {filtered.map(group => <section className="nav-group" key={group.title}>
           <p>{group.title}</p>
-          {group.items.map(([label, Icon]) => <button key={label} className={`nav-item ${active===label?"active":""}`} onClick={()=>go(label)}>
+          {group.items.map(([label, Icon]) => <button key={label} className={`nav-item ${active===label?"active":""}`} onClick={()=>go(label)} onMouseEnter={()=>prefetchPage(label)} onTouchStart={()=>prefetchPage(label)}>
             <Icon size={17}/><span>{label}</span>{label==="Security Center" && <i className="nav-dot"/>}
           </button>)}
         </section>)}

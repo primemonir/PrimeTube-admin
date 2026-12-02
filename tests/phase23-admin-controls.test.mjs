@@ -108,9 +108,9 @@ test('configuration UI displays pending, partially applied and confirmed states'
 
 test('modular views are lazy loaded and shared components are extracted', async () => {
   const main = await source('src/main.jsx');
-  assert.match(main, /lazy\(\(\) => import\("\.\/views\/UsersView\.jsx"\)\)/);
-  assert.match(main, /lazy\(\(\) => import\("\.\/views\/AnalyticsView\.jsx"\)\)/);
-  assert.match(main, /lazy\(\(\) => import\("\.\/views\/SupportView\.jsx"\)\)/);
+  assert.match(main, /lazyWithRetry\(\(\) => import\("\.\/views\/UsersView\.jsx"\)\)/);
+  assert.match(main, /lazyWithRetry\(\(\) => import\("\.\/views\/AnalyticsView\.jsx"\)\)/);
+  assert.match(main, /lazyWithRetry\(\(\) => import\("\.\/views\/SupportView\.jsx"\)\)/);
   for (const file of ['ConfirmDialog.jsx','PaginationControls.jsx','ToastViewport.jsx']) assert.ok((await source(`src/components/${file}`)).length > 100);
   assert.match(await source('src/views/ControlView.jsx'), /export default ConfigurationModule/);
 });

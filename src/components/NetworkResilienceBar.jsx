@@ -18,7 +18,7 @@ export function useNetworkAndPing(user, onReconnectSync) {
     const started = performance.now();
     try {
       const token = await user.getIdToken();
-      const response = await fetch('/.netlify/functions/admin-session', {
+      const response = await fetch('/.netlify/functions/admin-health', {
         method: 'GET',
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
