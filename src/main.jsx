@@ -51,7 +51,7 @@ const navGroups = [
 ];
 
 
-const ADMIN_ACCENTS = { gold: ['#d7b56d', '#f0d79d'], blue: ['#67b8f0', '#b8e0ff'], violet: ['#a78bfa', '#d8ccff'], emerald: ['#52cda0', '#b4f0da'] };
+const ADMIN_ACCENTS = { gold: ['#f5f5f5', '#ffffff'], blue: ['#67b8f0', '#b8e0ff'], violet: ['#a78bfa', '#d8ccff'], emerald: ['#52cda0', '#b4f0da'] };
 
 function AdminApp({ authenticatedUser, admin, onSignOut }) {
   const [active, setActive] = useState("Dashboard");
@@ -75,9 +75,9 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
   const [config, setConfig] = useState(() => {
     try { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true,
       nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] },
-      branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#D7B56D", secondary: "#111111" },
+      branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#a2a2a2", secondary: "#111111" },
       flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true } , history: [] , ...(JSON.parse(localStorage.getItem("primeTubeAdminConfigDraft") || "{}")) }; }
-    catch { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true, nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] }, branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#D7B56D", secondary: "#111111" }, flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true }, history: [] }; }
+    catch { return { theme: "system", accent: "gold", density: "comfortable", radius: "medium", motion: true, nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] }, branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#a2a2a2", secondary: "#111111" }, flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false }, maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true }, history: [] }; }
   });
   const [navMode, setNavMode] = useState("user");
   React.useEffect(() => watchTables(), []);
@@ -92,6 +92,7 @@ function AdminApp({ authenticatedUser, admin, onSignOut }) {
   }, []);
 
   React.useEffect(() => { try { localStorage.setItem("primeTubeAdminTheme", uiTheme); } catch {} }, [uiTheme]);
+  React.useEffect(() => { document.body.style.overflow = sidebarOpen ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [sidebarOpen]);
   const pageTitle = active === "Dashboard" ? "Command center" : active === "App Settings" ? "Admin Console Preferences" : active;
   const accent = ADMIN_ACCENTS[config.accent] || ADMIN_ACCENTS.gold;
   const shellStyle = { "--gold": accent[0], "--gold2": accent[1], "--surface-radius": config.radius === "small" ? "7px" : config.radius === "large" ? "16px" : "11px" };

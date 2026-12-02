@@ -151,7 +151,7 @@ export function ConfigurationModule({ active, config, setConfig, navMode, setNav
     const defaults = {
       "App Settings": { theme: "dark", accent: "gold", density: "comfortable", radius: "medium", motion: true },
       "Navigation Studio": { nav: { user: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], defaults: ["Home", "Shorts", "Music", "Subscriptions", "Library", "Search", "Explore", "Downloads"], locked: ["Subscriptions", "Library"] } },
-      "Branding Studio": { branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#D7B56D", secondary: "#111111" } },
+      "Branding Studio": { branding: { appName: "Prime Tube", tagline: "Your entertainment, your way", primary: "#a2a2a2", secondary: "#111111" } },
       "Feature Flags": { flags: { shorts: true, music: true, downloads: true, explore: true, newPlayer: false } },
       "Maintenance Mode": { maintenance: { enabled: false, message: "We are improving Prime Tube. Please check back soon.", allowAdmins: true } },
       "Configuration History": { history: [] },
@@ -194,7 +194,7 @@ export function ConfigurationModule({ active, config, setConfig, navMode, setNav
       </>}
       {active === "Branding Studio" && <>
         <h3>Application identity</h3><div className="config-grid"><Field label="App display name" value={config.branding?.appName||""} onChange={v=>update("branding",{...config.branding,appName:v})}/><Field label="Tagline" value={config.branding?.tagline||""} onChange={v=>update("branding",{...config.branding,tagline:v})}/><Field label="Primary color (HEX)" value={config.branding?.primary||""} onChange={v=>update("branding",{...config.branding,primary:v})}/><Field label="Secondary color (HEX)" value={config.branding?.secondary||""} onChange={v=>update("branding",{...config.branding,secondary:v})}/></div>
-        <div className="brand-preview"><div className="brand-preview-icon" style={{background:config.branding?.primary||"#D7B56D"}}>P</div><div><b>{config.branding?.appName||"Prime Tube"}</b><small>{config.branding?.tagline||"Your entertainment, your way"}</small></div><span>PREVIEW</span></div>
+        <div className="brand-preview"><div className="brand-preview-icon" style={{background:config.branding?.primary||"#a2a2a2"}}>P</div><div><b>{config.branding?.appName||"Prime Tube"}</b><small>{config.branding?.tagline||"Your entertainment, your way"}</small></div><span>PREVIEW</span></div>
         <div className="config-info"><Image size={16}/> This preview does not modify Android launcher icons. Android supports a fixed set of built-in icon variants in the supplied source; app-side integration will be handled in Phase 5.</div>
       </>}
       {active === "Feature Flags" && <><h3>Feature rollout controls</h3><p className="config-note">Flags are published as a versioned remote configuration. Android must fetch and acknowledge the version before the dashboard reports it as applied.</p>

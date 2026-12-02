@@ -70,7 +70,7 @@ export default function DiagnosticCenterView({ user, onNotice }) {
                 const isStandby = sub.status === 'standby';
                 return (
                   <div key={sub.id} className="check-row" style={{ padding: '14px 16px', border: '1px solid var(--line-soft)', borderRadius: 10, background: 'var(--card-inset)' }}>
-                    <span style={{ color: isHealthy ? '#10B981' : isStandby ? '#d7b56d' : '#EF4444' }}>
+                    <span style={{ color: isHealthy ? '#10B981' : isStandby ? '#a2a2a2' : '#EF4444' }}>
                       {isHealthy ? <Check size={16} /> : <AlertTriangle size={16} />}
                     </span>
                     <div style={{ flex: 1 }}>
