@@ -73,7 +73,7 @@ export function AuthGate({ children }) {
         ? 'Sign-in window was closed.'
         : err.code === 'auth/popup-blocked'
           ? 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'
-          : 'Google sign-in failed. Check Firebase Authorized domains and try again.');
+          : `Google sign-in failed. Check Firebase Authorized domains and try again. [${err.code || err.message || 'unknown error'}]`);
     } finally { setAuthBusy(false); }
   };
 
