@@ -72,7 +72,13 @@ test('v2: production CSP is firebase-safe and frame-denying', () => {
   assert.match(toml, /fonts\.googleapis\.com/);
   assert.match(toml, /fonts\.gstatic\.com/);
   assert.match(toml, /firebaseapp\.com/);
-  assert.match(toml, /googleusercontent\.com/);
+  // Exactly ONE CSP may exist: a duplicate /* headers block silently overrides the
+  // firebase-safe policy in Netlify and broke signInWithPopup (auth/internal-error)
+  // because the override dropped https://apis.google.com from script-src.
+  assert.equal((toml.match(/Content-Security-Policy = /g) || []).length, 1, 'netlify.toml must define exactly one CSP');
+  const csp = toml.match(/Content-Security-Policy = "([^"]+)"/)?.[1] || '';
+  assert.match(csp, /script-src[^;]*https:\/\/apis\.google\.com/, 'script-src must allow the Firebase Auth gapi script');
+  assert.match(csp, /img-src[^;]*(https:|googleusercontent\.com)/, 'img-src must allow Google profile avatars');
 });
 
 test('v2: shell has a single mobile navigation (dock Menu opens the drawer; no topbar hamburger)', () => {
