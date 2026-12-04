@@ -2,15 +2,18 @@
 /**
  * Browser smoke test of the REAL admin UI (Firebase stubbed, backend mocked).
  *   npm run build:e2e && npm run test:e2e        (needs: npx playwright install chromium)
- * Checks: every registered page opens from the sidebar / ☰ menu on desktop and mobile,
- * buttons and inputs can be exercised without runtime errors, and core menu behaviors work.
+ * Checks: every registered page opens from the sidebar / mobile dock Menu on desktop and
+ * mobile, buttons and inputs can be exercised without runtime errors, and core menu
+ * behaviors work. v2 note: "Personal Assistant" is registered and routable but has no
+ * sidebar item (superseded by the Copilot sheet), so the sweep opens it via its hash
+ * route; the mobile drawer opens from the dock's Menu tab (no topbar hamburger in v2).
  * E2E_DIST overrides the build folder (default dist-e2e).
  */
 import http from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { ADMIN_MODULES, ADMIN_PAGE_NAMES } from '../src/lib/module-registry.js';
+import { ADMIN_MODULES, ADMIN_PAGE_NAMES, hubForPage, pageSlug } from '../src/lib/module-registry.js';
 
 const DIST = resolve(process.env.E2E_DIST || 'dist-e2e');
 const PORT = Number(process.env.E2E_PORT || 4310);
@@ -64,8 +67,14 @@ async function sweep(viewportName, viewport, payload, label) {
   for (const { page: name } of ADMIN_MODULES) {
     page.errors.length = 0;
     await page.reload(); await page.waitForSelector('.sidebar', { state: 'attached' });
-    if (viewportName === 'mobile') { await page.getByLabel('Open menu').first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(100); }
-    const opened = await page.locator('.sidebar .nav-item', { hasText: new RegExp(`^\\s*${esc(name)}\\s*$`) }).first().click({ timeout: 3000 }).then(() => true).catch(() => false);
+    if (viewportName === 'mobile') { await page.locator('.mobile-dock button', { hasText: /^\s*Menu\s*$/ }).first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(150); }
+    let opened = await page.locator('.sidebar .nav-item', { hasText: new RegExp(`^\\s*${esc(name)}\\s*$`) }).first().click({ timeout: 3000 }).then(() => true).catch(() => false);
+    if (!opened) {
+      // No sidebar item (Personal Assistant — Copilot replaced it in nav): use its hash route.
+      await page.evaluate(([hub, slug]) => { window.location.hash = `#${hub}?tab=${slug}`; }, [hubForPage(name).id, pageSlug(name)]).catch(() => {});
+      await page.waitForTimeout(350);
+      opened = new RegExp(esc(name)).test(await crumb(page));
+    }
     await page.waitForTimeout(350);
     const inputs = page.locator('main input:not([type=file]):not([type=hidden]):not([disabled]), main textarea:not([disabled])');
     for (let i = 0; i < Math.min(await inputs.count(), 5); i += 1) {
@@ -75,7 +84,10 @@ async function sweep(viewportName, viewport, payload, label) {
     const buttons = page.locator('main button:not([disabled])');
     for (let i = 0; i < Math.min(await buttons.count(), 12); i += 1) {
       const text = ((await buttons.nth(i).innerText({ timeout: 300 }).catch(() => '')) || '').trim();
-      if (SKIP_LABEL.test(text)) continue;
+      const ariaLabel = (await buttons.nth(i).getAttribute('aria-label').catch(() => '')) || '';
+      // Icon-only buttons (e.g. the topbar Lock button) have no innerText — check aria-label too,
+      // otherwise the exercise locks the session and the lock screen swallows every later click.
+      if (SKIP_LABEL.test(text) || SKIP_LABEL.test(ariaLabel)) continue;
       await buttons.nth(i).click({ timeout: 300, force: true, noWaitAfter: true }).catch(() => {});
       await page.keyboard.press('Escape').catch(() => {});
     }
@@ -94,17 +106,18 @@ await sweep('mobile', { width: 390, height: 800 }, DATA, 'sample data');
 // ---- menu behaviors (mobile) ----
 let page = await openApp({ width: 390, height: 800 }, EMPTY);
 const sidebar = page.locator('.sidebar');
-const isOpen = async () => (await sidebar.evaluate(el => el.classList.contains('open')).catch(() => false)) || ((await sidebar.boundingBox())?.x ?? -999) >= -1;
+const isOpen = async () => (await sidebar.evaluate(el => el.classList.contains('sidebar-open')).catch(() => false)) || ((await sidebar.boundingBox())?.x ?? -999) >= -1;
+const openDrawer = async () => { await page.locator('.mobile-dock button', { hasText: /^\s*Menu\s*$/ }).first().click(); await page.waitForTimeout(250); };
 check('mobile: sidebar hidden initially', !(await isOpen()));
-await page.getByLabel('Open menu').first().click(); await page.waitForTimeout(250);
-check('mobile: ☰ opens the sidebar', await isOpen());
+await openDrawer();
+check('mobile: dock Menu opens the sidebar drawer', await isOpen());
 await page.locator('.sidebar .nav-item', { hasText: /^\s*Users\s*$/ }).first().click(); await page.waitForTimeout(350);
 check('mobile: choosing a page navigates', /Users/.test(await crumb(page)));
 check('mobile: sidebar closes after choosing a page', !(await isOpen()));
-await page.getByLabel('Open menu').first().click(); await page.waitForTimeout(200);
+await openDrawer();
 await page.locator('.scrim').first().click({ force: true }).catch(() => {}); await page.waitForTimeout(250);
 check('mobile: tapping the backdrop closes the menu', !(await isOpen()));
-await page.getByLabel('Open menu').first().click(); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+await openDrawer(); await page.keyboard.press('Escape'); await page.waitForTimeout(250);
 check('mobile: Escape closes the menu', !(await isOpen()));
 const dock = page.locator('.mobile-dock button');
 for (let i = 0; i < await dock.count(); i += 1) { await dock.nth(i).click({ force: true }).catch(() => {}); await page.waitForTimeout(250); }
@@ -117,7 +130,8 @@ const search = page.getByLabel('Filter navigation');
 await search.fill('secur'); await page.waitForTimeout(250);
 check('desktop: sidebar search filters pages', (await page.locator('.sidebar .nav-item').allInnerTexts()).some(text => /Security Center/.test(text)));
 await search.fill(''); await page.waitForTimeout(250);
-check('desktop: clearing search restores every page', (await page.locator('.sidebar .nav-item').count()) === ADMIN_PAGE_NAMES.length);
+// v2: the sidebar lists every hub page (30); Personal Assistant has no nav item (Copilot supersedes it).
+check('desktop: clearing search restores every page', (await page.locator('.sidebar .nav-item').count()) === ADMIN_PAGE_NAMES.length - 1);
 await page.keyboard.press('Control+k'); await page.waitForTimeout(300);
 check('desktop: Ctrl+K opens the command palette', (await page.locator('.command-dialog').count()) === 1);
 await page.locator('.command-dialog input').first().fill('devices'); await page.locator('.command-result').first().click({ force: true }); await page.waitForTimeout(350);
