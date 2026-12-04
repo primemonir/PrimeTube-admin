@@ -949,3 +949,34 @@ html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="of
 .app-shell .workspace{padding-left:4px;padding-right:4px}
 /* Tables: the wrap is invisible; rows keep their own hairlines. */
 .app-shell .data-table-wrap{padding:0}
+
+/* ================= CONTRAST FLOOR — WCAG AA text (Quality Gate, 2026-12-04) =================
+   The flat layout moved secondary text from panel surfaces onto the bare
+   canvas, and a few legacy light-theme rules were never readable. These
+   overrides lift every secondary/muted text to at least 4.5:1 in both
+   themes without changing the design language. */
+/* Dark: the muted token itself was 4.12:1 on the canvas. */
+:root{--text-muted:#8A8A93}
+/* Dark: legacy #777 secondary text across content components. */
+.app-shell:not(.theme-light) :is(.panel-head p,.metric-foot,.chart-foot,.chart-foot span,.chart-legend,.chart-legend small,.event-copy span,.event>small,.release-meta small,.release-version small,.check-row,.config-toggle small,.nav-policy-row small,.config-side li span,.history-row small,.history-row>span,.empty-history,.health-strip-copy,.health-strip-copy span,.readiness-item small,.readiness-item span,.module-note,.diag-note,.drag-handle){color:#8A8A93}
+/* Version pill: token-driven in both themes (was light lavender on a light tint in light mode). */
+.app-shell .version-pill{color:var(--gold-text);background:var(--accent-soft)}
+/* Light: segmented controls were 4.49:1 on their tray. */
+.app-shell.theme-light .segmented button{color:#475569}
+/* Light: the brand-preview PREVIEW tag was #b1b1b1 on near-white. */
+.app-shell.theme-light .brand-preview span:not([class]){color:#475569}
+/* Light: a blanket legacy rule painted every classless span #566070 — including the
+   Copilot FAB label, which sits on the near-black primary button. Restore its color. */
+.app-shell.theme-light .copilot-fab span:not([class]){color:var(--btn-primary-text)}
+
+/* ================= SMALL-SCREEN FIT (320px gate, 2026-12-04) =================
+   1) The floating Unsaved Bar was centered with left:50% + translateX(-50%),
+      but its entrance animation ends at transform:none and fills forwards —
+      the centering was lost and the bar stuck out past the right edge,
+      widening the whole page. Center it with auto margins instead.
+   2) Panel heads and segmented controls could not shrink below their
+      min-content on very narrow screens; let heads wrap and segments shrink. */
+.app-shell .unsaved-bar{left:0;right:0;margin-inline:auto;width:fit-content;transform:none}
+.segmented{max-width:100%}
+.segmented button{min-width:0}
+@media(max-width:560px){.panel-head{flex-wrap:wrap}}
