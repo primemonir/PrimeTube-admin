@@ -917,3 +917,35 @@ html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="of
 .breakglass-backdrop{z-index:90}
 .breakglass-actions{display:grid;gap:10px;margin-top:14px}
 .profile-row.danger-row{color:var(--danger)}
+
+/* ================= FLAT UI — box-free content (user direction, 2026-12-04) =================
+   Content sits directly on the page canvas, blended into the page like a
+   professional web app: no card backgrounds, borders, shadows or rounded
+   corners on content containers, and no empty moat of space around them.
+   Boxes remain ONLY where they are functional floating chrome: dialogs,
+   bottom sheets, the drawer, the mobile dock, menus, toasts, and the
+   gate screens (sign-in / boot / lock). Buttons and inputs keep their
+   control borders — they are controls, not content boxes. */
+.app-shell .panel,.app-shell .metric-card,.app-shell .help-card,.app-shell .approval-card,
+.app-shell .setup-banner,.app-shell .data-table-wrap,.app-shell .diff-table-wrap,
+.app-shell .dashboard-empty,.app-shell .coming-panel,.app-shell .phase3-bot-card,
+.app-shell .phase3-form-panel,.app-shell .phase3-list-panel,.app-shell .phase3-workflow-card,
+.app-shell .health-strip,.app-shell .network-banner,.app-shell .workspace{
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+/* Stacked sections separate with one hairline, never a box. */
+.app-shell .panel{padding-left:0;padding-right:0;border-bottom:1px solid var(--border-subtle)!important}
+.app-shell .health-strip,.app-shell .network-banner{border-bottom:1px solid var(--border-subtle)!important;padding-left:0;padding-right:0}
+/* Stat blocks read as type on the page — no lift, no tile. */
+.app-shell .metric-card{padding:6px 0;min-height:0}
+.app-shell .metric-card:hover{transform:none!important;box-shadow:none!important}
+.app-shell .metrics-grid{gap:10px 22px}
+/* Approval stat filters: flat text tabs, accent marks the active one. */
+.app-shell .approval-stats button{background:transparent!important;box-shadow:none!important;border-radius:0!important;border:0!important;border-bottom:2px solid transparent!important;padding-left:2px;padding-right:2px}
+.app-shell .approval-stats button.active{border-bottom-color:var(--accent)!important}
+/* Empty states are plain centered text, not a dashed box. */
+.app-shell .dashboard-empty{min-height:150px;border:0!important}
+/* Sidebar workspace switcher blends into the sidebar like the nav below it. */
+.app-shell .workspace{padding-left:4px;padding-right:4px}
+/* Tables: the wrap is invisible; rows keep their own hairlines. */
+.app-shell .data-table-wrap{padding:0}
