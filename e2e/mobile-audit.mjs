@@ -11,7 +11,7 @@ import http from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { ADMIN_MODULES } from '../src/lib/module-registry.js';
+import { ADMIN_MODULES, hubForPage, pageSlug } from '../src/lib/module-registry.js';
 
 const DIST = resolve(process.env.E2E_DIST || 'dist-e2e');
 const PORT = Number(process.env.E2E_PORT || 4340);
@@ -54,9 +54,15 @@ function inspect() {
   for (const el of document.querySelectorAll('main *')) { if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || !visible(el)) continue; if (parseFloat(getComputedStyle(el).fontSize) < 11) out.tiny += 1; }
   const dock = document.querySelector('.mobile-dock');
   if (dock) {
-    const scroller = document.scrollingElement; scroller.scrollTop = scroller.scrollHeight;
+    const scroller = document.scrollingElement;
+    // The app sets html{scroll-behavior:smooth}: a scripted scrollTop assignment would
+    // still be animating when measured, faking thousands of px "hidden behind the dock".
+    // Force instant scrolling for the measurement, then restore.
+    const prevBehavior = scroller.style.scrollBehavior; scroller.style.scrollBehavior = 'auto';
+    scroller.scrollTop = scroller.scrollHeight; void scroller.scrollHeight;
     const bottoms = [...document.querySelectorAll('main *')].filter(el => visible(el) && ![...(function* () { for (let e = el; e && e !== document.body; e = e.parentElement) yield getComputedStyle(e).position; }())].some(p => p === 'fixed' || p === 'sticky')).map(el => el.getBoundingClientRect().bottom);
-    out.dockGap = Math.round(dock.getBoundingClientRect().top - Math.max(0, ...bottoms)); scroller.scrollTop = 0;
+    out.dockGap = Math.round(dock.getBoundingClientRect().top - Math.max(0, ...bottoms));
+    scroller.scrollTop = 0; scroller.style.scrollBehavior = prevBehavior;
   }
   return out;
 }
@@ -73,8 +79,13 @@ for (const [width, height] of VIEWPORTS) {
   await page.goto(`http://localhost:${PORT}/`); await page.waitForSelector('.sidebar', { state: 'attached' }); await page.waitForTimeout(300);
   const problems = []; const taps = new Map(); let tiny = 0;
   for (const { page: name } of ADMIN_MODULES) {
-    await page.getByLabel('Open menu').first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(60);
-    await page.locator('.sidebar .nav-item', { hasText: new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')}\\s*$`) }).first().click({ timeout: 3000 }).catch(() => {});
+    // v2 shell: no topbar hamburger — the drawer opens from the dock's Menu tab.
+    await page.locator('.mobile-dock button', { hasText: /^\s*Menu\s*$/ }).first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(120);
+    const opened = await page.locator('.sidebar .nav-item', { hasText: new RegExp(`^\\s*${name.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')}\\s*$`) }).first().click({ timeout: 3000 }).then(() => true).catch(() => false);
+    if (!opened) {
+      // No sidebar item (Personal Assistant — Copilot replaced it in nav): use its hash route.
+      await page.evaluate(([hub, slug]) => { window.location.hash = `#${hub}?tab=${slug}`; }, [hubForPage(name).id, pageSlug(name)]).catch(() => {});
+    }
     await page.waitForTimeout(400);
     const r = await page.evaluate(inspect);
     if (r.scrollW > r.vw + 1 || r.overflow.length) problems.push(`${name}: horizontal overflow (${[...new Set(r.overflow)].slice(0, 3).join(', ') || `${r.scrollW}>${r.vw}`})`);
