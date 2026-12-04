@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { enforceRateLimit } from './rate-limit.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -82,6 +83,31 @@ export async function requireAdmin(event, requiredPermission = 'dashboard:read')
     return { error: jsonResponse(429, { error: 'Too many requests' }, { 'Retry-After': String(limited.retryAfterSeconds) }) };
   }
 
+  // Replay protection: mutations must carry a fresh, single-use nonce and a
+  // timestamp inside a ±5 minute window. Nonces are stored hashed with an
+  // expiresAt field so a Firestore TTL policy can delete them automatically.
+  const method = String(event?.httpMethod || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const headers = event?.headers || {};
+    const nonce = String(headers['x-request-nonce'] || headers['X-Request-Nonce'] || '').trim();
+    const timestamp = Number(headers['x-request-timestamp'] || headers['X-Request-Timestamp']);
+    if (!/^[A-Za-z0-9-]{16,80}$/.test(nonce) || !Number.isFinite(timestamp)) {
+      return { error: response(400, 'Missing or invalid request nonce') };
+    }
+    if (Math.abs(Date.now() - timestamp) > 5 * 60 * 1000) {
+      return { error: response(400, 'Request timestamp outside the allowed window') };
+    }
+    const nonceRef = db.collection('requestNonces').doc(createHash('sha256').update(nonce).digest('hex'));
+    try {
+      await nonceRef.create({ uid, createdAt: FieldValue.serverTimestamp(), expiresAt: new Date(Date.now() + 10 * 60 * 1000) });
+    } catch (error) {
+      if (error?.code === 6 || /already exists/i.test(String(error?.message || ''))) {
+        return { error: response(409, 'Replayed request rejected') };
+      }
+      return { error: response(503, 'Replay protection is temporarily unavailable') };
+    }
+  }
+
   return {
     admin: {
       uid,
@@ -102,12 +128,33 @@ export async function audit({ actorUid, action, target = null, outcome = 'succes
   const safeAction = typeof action === 'string' ? action.slice(0, 100) : 'unknown';
   const safeTarget = typeof target === 'string' ? target.slice(0, 128) : null;
   const safeOutcome = ['success', 'failed', 'denied', 'pending'].includes(outcome) ? outcome : 'unknown';
-  await db.collection('auditLogs').add({
+  const entry = {
     actorUid: safeActor,
     action: safeAction,
     target: safeTarget,
     outcome: safeOutcome,
     metadata: sanitizeAuditMetadata(metadata) || {},
-    createdAt: FieldValue.serverTimestamp(),
-  });
+  };
+  // Tamper-evident chain (chainVersion 2): every entry stores the SHA-256 of
+  // the previous v2 entry plus its own hash, chained atomically through the
+  // auditChain/head document. Pre-v2 entries carry no chain fields and are
+  // shown as "Legacy" — never as tampered. If the chain write fails, the
+  // entry is still recorded (without chain fields) so auditing never blocks
+  // the action it describes.
+  try {
+    const headRef = db.collection('auditChain').doc('head');
+    const entryRef = db.collection('auditLogs').doc();
+    await db.runTransaction(async (tx) => {
+      const headSnap = await tx.get(headRef);
+      const prevHash = headSnap.exists ? (headSnap.data().lastHash || 'GENESIS') : 'GENESIS';
+      const chainedAt = new Date().toISOString();
+      const entryHash = createHash('sha256')
+        .update([prevHash, entry.actorUid, entry.action, entry.target || '', entry.outcome, JSON.stringify(entry.metadata), chainedAt].join('|'))
+        .digest('hex');
+      tx.set(entryRef, { ...entry, chainVersion: 2, prevHash, entryHash, chainedAt, createdAt: FieldValue.serverTimestamp() });
+      tx.set(headRef, { lastHash: entryHash, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    });
+  } catch {
+    await db.collection('auditLogs').add({ ...entry, createdAt: FieldValue.serverTimestamp() });
+  }
 }

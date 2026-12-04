@@ -304,9 +304,9 @@ export function RemoteCommandsModule({ user, onNotice, isOffline = false }) {
   const stateLabel = state => ({ published: 'Published · backend accepted', pending: 'Pending · waiting for Android fetch', received: 'Received · Android fetched', confirmed: 'Confirmed / Applied', rejected: 'Rejected by Android', timed_out: 'Timed out', cancelled: 'Cancelled', draft: 'Draft · not submitted' }[state] || state || 'Unknown');
   return <div style={{display:'grid',gap:18}}>
     <section className="panel" style={{padding:22}}>
-      <div className="panel-head"><div><div className="eyebrow">PHASE 3 / ANDROID SYNC</div><h2>Remote command lifecycle</h2><p>Backend acceptance, Android fetch and Android application are independent events.</p></div><button className="secondary-btn" onClick={load} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
+      <div className="panel-head"><div><div className="eyebrow">REMOTE COMMANDS</div><h2>Remote command lifecycle</h2><p>Backend acceptance, Android fetch and Android application are independent events.</p></div><button className="secondary-btn" onClick={load} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
       <div className="timeline-badges">{REMOTE_STATES.map(state=><span className="status-pill" key={state}>{stateLabel(state)}</span>)}</div>
-      <div className="config-warning" style={{marginTop:14}}>Draft means the current configuration is not yet submitted; the draft remains local until publication. Published means the backend accepted the version; Pending means Android has not fetched it. Only an Android `applied` acknowledgement becomes Confirmed / Applied.</div>
+      <div className="config-warning" style={{marginTop:14}}>Draft means the current configuration is not yet submitted; the draft remains local until publication. Published means the backend accepted the version; Pending means Android has not fetched it. Only an Android applied acknowledgement becomes Confirmed / Applied.</div>
     </section>
     <section className="panel" style={{padding:22}}>
       <div className="panel-head"><div><h2>Command records</h2><p>Real server records only · no simulated device acknowledgements</p></div></div>
@@ -348,8 +348,8 @@ export function AiGovernanceModule({ user, onNotice, isOffline = false }) {
   };
   return <div style={{display:'grid',gap:18}}>
     <section className="panel" style={{padding:22}}>
-      <div className="panel-head"><div><div className="eyebrow">PHASE 7 / HUMAN-IN-THE-LOOP</div><h2>AI recommendation governance</h2><p>Recommendations are read-only. Human decisions are audited; approval never runs an action.</p></div><button className="secondary-btn" onClick={load} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
-      <div className="config-warning"><ShieldAlert size={17}/> Hard rule: `autoExecute=false`; `executionStatus=not_authorized`. Approval records consent only. Any operational execution requires a separate, explicitly authorized workflow.</div>
+      <div className="panel-head"><div><div className="eyebrow">AI GOVERNANCE</div><h2>AI recommendation governance</h2><p>Recommendations are read-only. Human decisions are audited; approval never runs an action.</p></div><button className="secondary-btn" onClick={load} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
+      <div className="config-warning"><ShieldAlert size={17}/> Approvals record consent only — nothing executes automatically. Any operational execution requires a separate, explicitly authorized workflow.</div>
     </section>
     <section className="panel" style={{padding:22}}>
       <div className="panel-head"><div><h2>Recommendations</h2><p>Server-provided recommendations only · no illustrative AI output</p></div></div>
@@ -357,7 +357,7 @@ export function AiGovernanceModule({ user, onNotice, isOffline = false }) {
         <div className="panel-head"><div><h3>{item.action}</h3><p>{item.explanation}</p></div><span className="status-pill">{item.approvalStatus || 'awaiting_review'}</span></div>
         <p><b>Evidence:</b> {item.sourceWindow || 'Not supplied'}</p><p><b>Impact:</b> {item.impact || 'Not supplied'}</p><p><b>Confidence:</b> {Number.isFinite(Number(item.confidence)) ? `${Math.round(Number(item.confidence)*100)}%` : '—'}</p>
         <p><b>Dry run:</b> {item.dryRun?.status || 'not_run'} · {item.dryRun?.summary || 'No dry-run summary'}</p><p><b>Required approver:</b> {item.requiredApprover || 'super_admin'} · <b>Expires:</b> {item.expiresAt ? new Date(item.expiresAt).toLocaleString() : 'Not supplied'}</p>
-        <p><b>Execution:</b> {item.executionStatus || 'not_authorized'} · Auto execute: No</p>
+        <p><b>Execution:</b> {item.executionStatus === 'not_authorized' || !item.executionStatus ? 'Not authorized' : item.executionStatus} · Auto-execute: No</p>
         <div className="config-actions"><button className="secondary-btn" disabled={isOffline || busyId===item.id || item.approvalStatus==='approved'} onClick={()=>decide(item.id,'approved')}><CheckCircle2 size={14}/> Human approve</button><button className="danger-btn" disabled={isOffline || busyId===item.id || item.approvalStatus==='rejected'} onClick={()=>decide(item.id,'rejected')}><XCircle size={14}/> Reject</button></div>
       </article>)}</div>}
     </section>

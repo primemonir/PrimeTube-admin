@@ -97,7 +97,7 @@ export default function ApprovalInbox({ user, onNotice, isOffline = false }) {
               <span><b>Required approver</b>{item.requiredApprover || 'super_admin'}</span>
               <span><b>Expires</b>{item.expiresAt ? new Date(item.expiresAt).toLocaleString() : 'Not supplied'}</span>
             </div>
-            <div className="approval-safety"><b>Execution:</b> {item.executionStatus || 'not_authorized'} · <b>Auto-execute:</b> No</div>
+            <div className="approval-safety"><b>Execution:</b> {item.executionStatus === 'not_authorized' || !item.executionStatus ? 'Not authorized' : item.executionStatus} · <b>Auto-execute:</b> No</div>
             {pending && <div className="config-actions">
               <button className="secondary-btn" disabled={isOffline || busyId === item.id || Boolean(busyId)} onClick={() => decide(item.id, 'approved')}><CheckCircle2 size={14}/> Approve decision</button>
               <button className="danger-btn" disabled={isOffline || busyId === item.id || Boolean(busyId)} onClick={() => decide(item.id, 'rejected')}><XCircle size={14}/> Reject</button>

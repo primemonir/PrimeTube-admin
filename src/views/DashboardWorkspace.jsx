@@ -51,13 +51,15 @@ export default function DashboardWorkspace({ user, refreshKey = 0, isOnline, pin
   });
   const [analytics, setAnalytics] = useState({ state: 'loading', data: null, message: '' });
   const [releases, setReleases] = useState({ state: 'loading', data: null, message: '' });
+  const [readiness, setReadiness] = useState({ state: 'loading', data: null, message: '' });
   const loadLive = useCallback(async (signal) => {
     if (!user) return;
     setAnalytics(value => ({ ...value, state: 'loading' }));
     setReleases(value => ({ ...value, state: 'loading' }));
-    const [a, r] = await Promise.allSettled([
+    const [a, r, s] = await Promise.allSettled([
       callAdminFunction(user, 'admin-analytics', { query: { period: PERIOD_BY_RANGE[range] || '7d' }, signal }),
       callAdminFunction(user, 'admin-releases', { signal }),
+      callAdminFunction(user, 'admin-system-readiness', { signal }),
     ]);
     if (signal?.aborted) return;
     setAnalytics(a.status === 'fulfilled'
@@ -66,6 +68,9 @@ export default function DashboardWorkspace({ user, refreshKey = 0, isOnline, pin
     setReleases(r.status === 'fulfilled'
       ? { state: 'ready', data: summarizeReleases(r.value), message: '' }
       : { state: 'error', data: null, message: describeLoadError(r.reason) });
+    setReadiness(s.status === 'fulfilled'
+      ? { state: 'ready', data: s.value, message: '' }
+      : { state: 'error', data: null, message: describeLoadError(s.reason) });
   }, [user, range]);
   useEffect(() => {
     const controller = new AbortController();
@@ -113,7 +118,7 @@ export default function DashboardWorkspace({ user, refreshKey = 0, isOnline, pin
       <div className="panel-head"><div><h2>Usage overview</h2><p>{analytics.state === 'ready' && analytics.data?.available ? 'Aggregated daily telemetry from Android ingestion' : analytics.state === 'error' ? analytics.message : analytics.state === 'loading' ? 'Loading telemetry…' : 'Trusted telemetry only · no records received yet'}</p></div><select value={range} onChange={event => setRange(event.target.value)} aria-label="Usage date range"><option>7 days</option><option>30 days</option><option>90 days</option></select></div>
       <div className="chart-legend"><span><i/> {analytics.data?.available ? 'Active users per day' : 'No telemetry available'}</span><small>{range}</small></div>
       <div className="chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={analytics.data?.available ? analytics.data.series : []} margin={{ top: 10, right: 8, left: -22, bottom: 0 }}><defs><linearGradient id="primeUsageFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a2a2a2" stopOpacity={0.25}/><stop offset="100%" stopColor="#a2a2a2" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="#242424" vertical={false}/><XAxis dataKey="date" tick={{ fill: '#777', fontSize: 11 }} axisLine={false} tickLine={false}/><YAxis tick={{ fill: '#777', fontSize: 10 }} axisLine={false} tickLine={false}/><Tooltip contentStyle={{ background: '#171717', border: '1px solid #2f2f2f', borderRadius: 10, color: '#eeeeee' }}/><Area type="monotone" dataKey="activeUsers" stroke="#a2a2a2" strokeWidth={2.5} fill="url(#primeUsageFill)"/></AreaChart></ResponsiveContainer></div>
-      <div className="chart-foot"><span><i className="tiny-dot"/> {analytics.data?.available ? `${analytics.data.series.length} day(s) of data` : 'No analytics data received'}</span><span>{analytics.state === 'ready' ? 'Source: analyticsDaily' : analytics.state === 'error' ? 'Live analytics unavailable' : 'Connecting…'}</span></div>
+      <div className="chart-foot"><span><i className="tiny-dot"/> {analytics.data?.available ? `${analytics.data.series.length} day(s) of data` : 'No analytics data received'}</span><span>{analytics.state === 'ready' ? 'Source: daily telemetry aggregates' : analytics.state === 'error' ? 'Live analytics unavailable' : 'Connecting…'}</span></div>
     </section>;
 
     if (id === 'release') return <section className="panel release-panel dashboard-widget" key={id}>
@@ -130,23 +135,15 @@ export default function DashboardWorkspace({ user, refreshKey = 0, isOnline, pin
     </section>;
 
     if (id === 'checklist') return <section className="panel checklist-panel dashboard-widget" key={id}>
-      <div className="panel-head"><div><h2>Launch checklist</h2><p>Pre-production preparation · not a live readiness result</p></div><span className="check-count">0 / {CHECKLIST.length}</span></div>
-      {CHECKLIST.map(item => <div className="check-row" key={item}><span className="empty-check"/><span>{item}</span><LockKeyhole size={13}/></div>)}
+      <div className="panel-head"><div><h2>System readiness</h2><p>{readiness.state === 'ready' ? 'Live result from the readiness service' : readiness.state === 'error' ? readiness.message : 'Checking…'}</p></div><span className="check-count">{readiness.state === 'ready' ? `${(readiness.data?.checks || []).filter(c => c.ok === true || c.status === 'pass' || c.status === 'ok').length} / ${(readiness.data?.checks || []).length}` : '—'}</span></div>
+      {readiness.state === 'ready' ? (readiness.data?.checks || []).map(check => <div className="check-row" key={check.id || check.label || check.name}><span className={(check.ok === true || check.status === 'pass' || check.status === 'ok') ? 'done-check' : 'empty-check'} /><span>{check.label || check.name || check.id}</span>{(check.ok === true || check.status === 'pass' || check.status === 'ok') ? <ShieldCheck size={13} /> : <LockKeyhole size={13} />}</div>) : <p className="config-note">{readiness.state === 'error' ? 'Readiness data is unavailable right now.' : 'Loading readiness…'}</p>}
       <button className="text-btn checklist-link" onClick={() => onNavigate('Security Center')}>Open security setup <ChevronRight size={14}/></button>
     </section>;
     return null;
   };
 
   return <div className={`prime-command-center dashboard-density-${layout.density}`}>
-    <section className="command-hero">
-      <div className="command-hero-orb" aria-hidden="true"/><div className="command-hero-copy">
-        <div className="command-hero-eyebrow"><Sparkles size={13}/> PRIME COMMAND CENTER <span>PRIVATE WORKSPACE</span></div>
-        <h2>Good to see you. <em>Stay in control.</em></h2>
-        <p>A single workspace for operational visibility, secure administration and the next steps in your platform journey.</p>
-        <div className="command-hero-actions"><button className="hero-primary" onClick={onOpenCommand}><Command size={15}/> Open command palette <kbd>⌘ K</kbd></button><button className="hero-secondary" onClick={() => onNavigate('Diagnostic Center')}><Gauge size={15}/> Run diagnostics</button></div>
-      </div>
-      <div className="command-hero-status"><span className={`hero-status-dot ${pingStatus === 'healthy' || pingStatus === 'slow' ? 'is-reachable' : 'is-unknown'}`}/><div><b>{!isOnline ? 'Network unavailable' : pingStatus === 'healthy' || pingStatus === 'slow' ? 'Admin API reachable' : pingStatus === 'unreachable' ? 'Admin API unreachable' : 'Checking Admin API'}</b><small>{pingMs ? `Admin session probe ${pingMs} ms` : 'A connection probe is not a full system health check'}</small></div></div>
-    </section>
+    <div className="health-strip" role="status"><span className={`hero-status-dot ${pingStatus === 'healthy' || pingStatus === 'slow' ? 'is-reachable' : 'is-unknown'}`} /><div className="health-strip-copy"><b>{!isOnline ? 'Network unavailable' : pingStatus === 'healthy' || pingStatus === 'slow' ? 'Admin API reachable' : pingStatus === 'unreachable' ? 'Admin API unreachable' : 'Checking Admin API'}</b><small>{pingMs ? `Admin health probe ${pingMs} ms` : 'A connection probe is not a full system health check'}</small></div><span className="health-strip-actions"><button className="text-btn" onClick={onOpenCommand}>Open command palette</button><button className="text-btn" onClick={() => onNavigate('Diagnostic Center')}>Run diagnostics</button></span></div>
 
     <div className="dashboard-toolbar">
       <div><span className="toolbar-kicker">YOUR WORKSPACE</span><b>Overview & operations</b><small>Arrange the information that matters to you.</small></div>

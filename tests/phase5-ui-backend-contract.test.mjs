@@ -32,11 +32,9 @@ test('every registered admin page has a render route', async () => {
 });
 
 test('sidebar / 3-line menu lists exactly the registered pages (none unreachable, none unknown)', async () => {
-  const { ADMIN_PAGE_NAMES } = await import('../src/lib/module-registry.js');
-  const main = await readFile(new URL('src/main.jsx', root), 'utf8');
-  const nav = main.slice(main.indexOf('const navGroups'), main.indexOf('const ADMIN_ACCENTS'));
-  const inNav = [...nav.matchAll(/\["([^"]+)",\s*[A-Z]/g)].map(match => match[1]);
+  const { ADMIN_PAGE_NAMES, ADMIN_HUBS } = await import('../src/lib/module-registry.js');
+  const inNav = ADMIN_HUBS.flatMap(hub => hub.pages);
   assert.equal(new Set(inNav).size, inNav.length, 'duplicate sidebar entries');
-  assert.deepEqual(ADMIN_PAGE_NAMES.filter(page => !inNav.includes(page)), [], 'registered pages missing from the sidebar');
+  assert.deepEqual(ADMIN_PAGE_NAMES.filter(page => page !== 'Personal Assistant' && !inNav.includes(page)), [], 'registered pages missing from the sidebar'); // Personal Assistant is intentionally nav-less in v2: the Copilot sheet replaces it (page stays routable by hash)
   assert.deepEqual(inNav.filter(page => !ADMIN_PAGE_NAMES.includes(page)), [], 'sidebar entries that are not registered pages');
 });
